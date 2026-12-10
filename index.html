@@ -3624,8 +3624,8 @@ useEffect(() => {
       const studentDailyPresentDates = {};
       dailyAttsList.forEach(row => {
         if (row.status !== 'present') return;
-        const inTerm = (curStart && curEnd && row.check_date)
-          ? (row.check_date >= curStart && row.check_date <= curEnd)
+        const inTerm = (activeTermSched?.startDate && activeTermSched?.endDate && row.check_date)
+          ? (row.check_date >= activeTermSched.startDate && row.check_date <= activeTermSched.endDate)
           : (String(row.academic_year || activeYear) === String(activeYear) &&
              String(row.semester || activeSem) === String(activeSem));
         if (!inTerm) return;
