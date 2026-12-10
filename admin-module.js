@@ -3859,13 +3859,13 @@ function dailyAutoBackupTrigger() {
     setIsBatchSyncing(true);
     setBatchSyncProgress({ text: 'กำลังตรวจนับประวัติวันที่ทั้งหมดจากฐานข้อมูล...', current: 0, total: 0 });
     try {
-      const [sessionsRes, dailyRes] = await Promise.all([
-        dbAssembly.from('attendance_checkin_sessions').select('check_date').order('check_date', { ascending: true }),
-        dbAssembly.from('daily_attendance').select('check_date').order('check_date', { ascending: true })
+      const [sessionsRows, dailyRows] = await Promise.all([
+        fetchAllRows(dbAssembly, 'attendance_checkin_sessions', 'check_date'),
+        fetchAllRows(dbAssembly, 'daily_attendance', 'check_date')
       ]);
       const dateSet = new Set();
-      (sessionsRes.data || []).forEach(r => r.check_date && dateSet.add(r.check_date));
-      (dailyRes.data || []).forEach(r => r.check_date && dateSet.add(r.check_date));
+      (sessionsRows || []).forEach(r => r.check_date && dateSet.add(r.check_date));
+      (dailyRows || []).forEach(r => r.check_date && dateSet.add(r.check_date));
       const sortedDates = [...dateSet].sort();
 
       if (sortedDates.length === 0) {
@@ -4627,17 +4627,21 @@ function dailyAutoBackupTrigger() {
   const fetchTermStudents = async () => {
     setLoadingTermStudents(true);
     try {
-      const { data: currentTermData, error } = await dbAssembly
-        .from('attendance_summary')
-        .select('*')
-        .match({ academic_year: adminYear, semester: adminSem });
+      const currentTermData = await fetchAllRows(
+        dbAssembly,
+        'attendance_summary',
+        '*',
+        q => q.match({ academic_year: adminYear, semester: adminSem })
+      );
       
       let combined = currentTermData || [];
       if (String(adminSem) === '2') {
-        const { data: term1Data } = await dbAssembly
-          .from('attendance_summary')
-          .select('*')
-          .match({ academic_year: adminYear, semester: '1' });
+        const term1Data = await fetchAllRows(
+          dbAssembly,
+          'attendance_summary',
+          '*',
+          q => q.match({ academic_year: adminYear, semester: '1' })
+        );
         
         const existingNames = new Set(combined.map(s => (s.student_name || '').trim()));
         (term1Data || []).forEach(s => {

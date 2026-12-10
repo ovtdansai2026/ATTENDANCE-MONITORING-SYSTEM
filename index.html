@@ -1284,13 +1284,18 @@ const INITIAL_TEACHERS = [
   { id: 8, name: 'ครูสุดา สดใส', department: 'การตลาด', class_level: 'ปวช.1', phone: '083-444-5566', pin_hash: DEFAULT_PIN_HASH }
 ];
 
-async function fetchAllRows(client, tableName, select = '*') {
+async function fetchAllRows(client, tableName, select = '*', filterFn = null) {
   let allRows = [];
   let from = 0;
   const step = 1000;
+  const orderCol = tableName === 'system_settings' ? 'key' : 'id';
   while (true) {
     const to = from + step - 1;
-    const { data, error } = await client.from(tableName).select(select).range(from, to);
+    let query = client.from(tableName).select(select);
+    if (typeof filterFn === 'function') {
+      query = filterFn(query);
+    }
+    const { data, error } = await query.order(orderCol, { ascending: true }).range(from, to);
     if (error) throw error;
     if (!data || data.length === 0) break;
     allRows.push(...data);
@@ -3055,27 +3060,21 @@ useEffect(() => {
     return () => clearInterval(intervalTimer);
   }, [lineSettings, specialHolidays, compensatoryDays, masterStudents, checkinSessions, currentAcademicYear, currentSemester]);
 
-  // Fetch Check-in Sessions (โหลดข้อมูลประวัติการเช็กชื่อ พร้อม URL รูปภาพ Google Drive CDN และเรียงตามวันที่ล่าสุดเสมอ)
+  // Fetch Check-in Sessions (โหลดข้อมูลประวัติการเช็กชื่อ พร้อม URL รูปภาพ Google Drive CDN และรองรับไม่จำกัดจำนวนแถว)
   const fetchSessions = useCallback(async () => {
     try {
-      const [sessionsRes, photoIdsRes] = await Promise.all([
-        dbAssembly.from('attendance_checkin_sessions')
-          .select('id, check_date, teacher_name, department, class_level, total_students, present_count, absent_count, leave_count, evidence_photo_url, academic_year, semester, notes, created_at, updated_at')
-          .order('check_date', { ascending: false })
-          .order('id', { ascending: false }),
-        dbAssembly.from('attendance_checkin_sessions')
-          .select('id')
-          .not('evidence_photo_url', 'is', null)
-          .neq('evidence_photo_url', '')
-      ]);
+      const sessionsData = await fetchAllRows(
+        dbAssembly,
+        'attendance_checkin_sessions',
+        'id, check_date, teacher_name, department, class_level, total_students, present_count, absent_count, leave_count, evidence_photo_url, academic_year, semester, notes, created_at, updated_at'
+      );
 
-      const photoIdSet = new Set((photoIdsRes.data || []).map(r => r.id));
-      if (!sessionsRes.error && sessionsRes.data) {
-        const realSessions = sessionsRes.data
+      if (sessionsData) {
+        const realSessions = sessionsData
           .filter(s => s.department !== '__SYSTEM_SETTINGS__' && !String(s.department || '').startsWith('__'))
           .map(s => ({
             ...s,
-            has_photo: photoIdSet.has(s.id) || Boolean(s.evidence_photo_url)
+            has_photo: Boolean(s.evidence_photo_url)
           }))
           .sort((a, b) => (b.check_date || '').localeCompare(a.check_date || '') || (b.id || 0) - (a.id || 0));
         setCheckinSessions(realSessions);
@@ -3160,7 +3159,7 @@ useEffect(() => {
           }
         })(),
         (shouldScopeToTeacher && targetDepts.length > 0)
-          ? dbAssembly.from('attendance_summary').select('*').in('department', targetDepts).then(r => r.data || []).catch(() => [])
+          ? fetchAllRows(dbAssembly, 'attendance_summary', '*', q => q.in('department', targetDepts)).catch(() => [])
           : fetchAllRows(dbAssembly, 'attendance_summary', '*').catch(() => []),
         (async () => {
           try {
@@ -3175,7 +3174,7 @@ useEffect(() => {
         fetchAllRows(dbAssembly, 'attendances', '*').catch(() => []),
         fetchAllRows(dbAssembly, 'attendance_checkin_sessions', 'id, check_date, teacher_name, department, class_level, total_students, present_count, absent_count, leave_count, evidence_photo_url, academic_year, semester, notes, created_at, updated_at').catch(() => []),
         (shouldScopeToTeacher && targetDepts.length > 0)
-          ? dbAssembly.from('daily_attendance').select('*').in('department', targetDepts).then(r => r.data || []).catch(() => [])
+          ? fetchAllRows(dbAssembly, 'daily_attendance', '*', q => q.in('department', targetDepts)).catch(() => [])
           : fetchAllRows(dbAssembly, 'daily_attendance', '*').catch(() => [])
       ]);
       const rulesData = rulesRes?.data;
@@ -3619,29 +3618,43 @@ useEffect(() => {
       });
       const clubSessions = Array.from(clubSessionsMap.values());
 
-      // Map daily attendance for active term (real-time calculation from daily_attendance)
+      // Map daily attendance for active term (real-time calculation from daily_attendance, deduplicated by check_date and matched by active term date bounds)
       const dailyAttsList = dailyAttsRes || [];
       setDailyAttendanceRecords(dailyAttsList);
-      const studentDailyPresentCount = {};
+      const studentDailyPresentDates = {};
       dailyAttsList.forEach(row => {
-        if (String(row.academic_year || activeYear) === String(activeYear) &&
-            String(row.semester || activeSem) === String(activeSem) &&
-            row.status === 'present') {
-          const sId = String(row.student_id || '').trim();
-          const sName = String(row.student_name || '').trim();
-          if (sId) {
-            studentDailyPresentCount[sId] = (studentDailyPresentCount[sId] || 0) + 1;
-          }
-          if (sName) {
-            studentDailyPresentCount[sName] = (studentDailyPresentCount[sName] || 0) + 1;
-          }
+        if (row.status !== 'present') return;
+        const inTerm = (curStart && curEnd && row.check_date)
+          ? (row.check_date >= curStart && row.check_date <= curEnd)
+          : (String(row.academic_year || activeYear) === String(activeYear) &&
+             String(row.semester || activeSem) === String(activeSem));
+        if (!inTerm) return;
+
+        const dateKey = String(row.check_date || row.id || Math.random());
+        const sId = String(row.student_id || '').trim();
+        const sName = String(row.student_name || '').trim();
+        const sNameNorm = sName.replace(/\s+/g, ' ');
+        if (sId) {
+          if (!studentDailyPresentDates[sId]) studentDailyPresentDates[sId] = new Set();
+          studentDailyPresentDates[sId].add(dateKey);
+        }
+        if (sName) {
+          if (!studentDailyPresentDates[sName]) studentDailyPresentDates[sName] = new Set();
+          studentDailyPresentDates[sName].add(dateKey);
+        }
+        if (sNameNorm && sNameNorm !== sName) {
+          if (!studentDailyPresentDates[sNameNorm]) studentDailyPresentDates[sNameNorm] = new Set();
+          studentDailyPresentDates[sNameNorm].add(dateKey);
         }
       });
 
       const mapped = termStudents.map(s => {
-        const dailyPresent = studentDailyPresentCount[String(s.id)] || 
-                             studentDailyPresentCount[String(s.student_id)] || 
-                             studentDailyPresentCount[(s.student_name || '').trim()] || 0;
+        const sNormName = (s.student_name || '').trim().replace(/\s+/g, ' ');
+        const dailyPresentSet = studentDailyPresentDates[String(s.id)] || 
+                                studentDailyPresentDates[String(s.student_id)] || 
+                                studentDailyPresentDates[(s.student_name || '').trim()] ||
+                                studentDailyPresentDates[sNormName];
+        const dailyPresent = dailyPresentSet ? dailyPresentSet.size : 0;
         const rawPresent = parseInt(s.present_days, 10) || 0;
         const rawTotal = parseInt(s.total_days, 10) || 0;
         const computedPresent = Math.max(rawPresent, dailyPresent);
@@ -11360,14 +11373,15 @@ function TeacherCheckinModal({
             })),
             Promise.all(rooms.map(rm => {
               const depts = Array.from(new Set([rm.department, normalizeDepartmentName(rm.department), 'แผนก' + normalizeDepartmentName(rm.department)])).filter(Boolean);
-              return dbAssembly.from('daily_attendance')
-                .select('student_id, student_name, check_date, status, department, class_level')
-                .eq('academic_year', academicYear || '2569')
-                .eq('semester', semester || '2')
-                .in('department', depts)
-                .eq('class_level', rm.class_level)
-                .then(r => r.data || [])
-                .catch(() => []);
+              return fetchAllRows(
+                dbAssembly,
+                'daily_attendance',
+                'student_id, student_name, check_date, status, department, class_level',
+                q => q.eq('academic_year', academicYear || '2569')
+                  .eq('semester', semester || '2')
+                  .in('department', depts)
+                  .eq('class_level', rm.class_level)
+              ).catch(() => []);
             }))
           ]);
 
