@@ -11567,7 +11567,6 @@ function TeacherCheckinModal({
 
   const isSubstituteMode = Boolean(
     loggedInTeacher &&
-    !isAdminLoggedIn &&
     selectedTeacher &&
     normalizeTeacherName(loggedInTeacher.name) !== normalizeTeacherName(selectedTeacher.name)
   );
@@ -12757,7 +12756,7 @@ function TeacherCheckinModal({
                 const photoSrc = group.photo_url;
                 const isMultiRoom = group.rooms.length > 1;
                 const isSelfGroup = Boolean(loggedInTeacher && normalizeTeacherName(loggedInTeacher.name) === group.normName);
-                const isSameDeptSub = Boolean(loggedInTeacher && !isAdminLoggedIn && !isSelfGroup && canSubstituteGroup(group));
+                const isSameDeptSub = Boolean(loggedInTeacher && !isSelfGroup && canSubstituteGroup(group));
                 return /*#__PURE__*/_jsxs("div", {
                   key: group.normName,
                   onClick: () => {
@@ -12870,7 +12869,7 @@ function TeacherCheckinModal({
                             setPinInput('');
                             setPinError('');
                             const isSelf = loggedInTeacher && normalizeTeacherName(loggedInTeacher.name) === normalizeTeacherName(rm.name);
-                            const isSubRoom = Boolean(loggedInTeacher && !isAdminLoggedIn && !isSelf && canSubstituteRoom(rm));
+                            const isSubRoom = Boolean(loggedInTeacher && !isSelf && canSubstituteRoom(rm));
                             if (isAdminLoggedIn || isSelf || isSubRoom) {
                               setStep('checkin_sheet');
                             } else {
@@ -13155,8 +13154,8 @@ function TeacherCheckinModal({
                   ]
                 }),
 
-                // Quick Same-Department Substitute Switcher (Compact)
-                loggedInTeacher && !isAdminLoggedIn && sameDeptOtherGroups.length > 0 && /*#__PURE__*/_jsxs("div", {
+                // Quick Same-Department Substitute Switcher (Compact — visible whenever logged in as a teacher)
+                loggedInTeacher && sameDeptOtherGroups.length > 0 && /*#__PURE__*/_jsxs("div", {
                   className: "space-y-1.5",
                   children: [
                     /*#__PURE__*/_jsxs("button", {
@@ -13772,305 +13771,297 @@ function TeacherCheckinModal({
           ]
         }),
 
-        // STEP 4: Success View (Unambiguous, Crystal Clear Feedback)
+        // STEP 4: Success View (Clean, Calm, Fits Comfortably on Mobile)
         step === 'success_summary' && submittedSummary && /*#__PURE__*/_jsxs("div", {
-          className: "p-4 sm:p-8 flex-1 overflow-y-auto custom-scroll flex flex-col items-center justify-center text-center space-y-4 sm:space-y-6 bg-slate-50",
+          className: "p-4 sm:p-6 flex-1 overflow-y-auto custom-scroll flex flex-col items-center justify-center bg-slate-50/80",
           children: [
-            /*#__PURE__*/_jsx("div", {
-              className: "w-16 h-16 sm:w-20 sm:h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto shadow-inner ring-4 ring-emerald-50",
-              children: /*#__PURE__*/_jsx(Icon.Check, { className: "w-8 h-8 sm:w-10 sm:h-10 text-emerald-600 stroke-2" })
-            }),
             /*#__PURE__*/_jsxs("div", {
-              className: "space-y-1",
+              className: "w-full max-w-md space-y-3.5",
               children: [
-                /*#__PURE__*/_jsx("h2", {
-                  className: "text-lg sm:text-2xl font-black text-slate-900 tracking-tight",
-                  children: submittedSummary.checkinMode === 'club'
-                    ? "บันทึกกิจกรรมชมรมวิชาชีพสำเร็จแล้ว!"
-                    : (submittedSummary.checkinMode === 'central'
-                      ? "บันทึกกิจกรรมกลางสำเร็จแล้ว!"
-                      : "บันทึกการเช็คชื่อเข้าแถวสำเร็จแล้ว!")
-                }),
-                /*#__PURE__*/_jsx("p", {
-                  className: "text-xs sm:text-sm text-slate-500 font-medium",
-                  children: "ข้อมูลและภาพถ่ายถูกบันทึกลงสู่ฐานข้อมูลวิทยาลัยเรียบร้อยอย่างปลอดภัย"
-                })
-              ]
-            }),
-            /*#__PURE__*/_jsxs("div", {
-              className: "w-full max-w-md bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3.5 text-left",
-              children: [
+                /* Compact Success Header */
                 /*#__PURE__*/_jsxs("div", {
-                  className: "flex justify-between items-center pb-2.5 border-b border-slate-100 text-xs sm:text-sm",
+                  className: "flex items-center gap-3 px-1",
                   children: [
-                    /*#__PURE__*/_jsxs("span", {
-                      className: "font-bold text-slate-700",
-                      children: ["📅 วันที่: ", formatThaiDateFull(submittedSummary.checkDate)]
-                    }),
-                    /*#__PURE__*/_jsx("span", {
-                      className: "font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 text-xs",
-                      children: "✓ บันทึกแล้ว"
-                    })
-                  ]
-                }),
-                /*#__PURE__*/_jsxs("div", {
-                  className: "text-xs sm:text-sm text-slate-700 space-y-1",
-                  children: [
-                    /*#__PURE__*/_jsxs("p", {
-                      children: [
-                        /*#__PURE__*/_jsx("span", { className: "font-semibold text-slate-500", children: "ห้องเรียน: " }),
-                        /*#__PURE__*/_jsx("span", { className: "font-bold text-slate-900", children: `${submittedSummary.classLevel} ${formatDeptDisplay(submittedSummary.department)}` })
-                      ]
-                    }),
-                    /*#__PURE__*/_jsxs("p", {
-                      children: [
-                        /*#__PURE__*/_jsx("span", { className: "font-semibold text-slate-500", children: "ครูที่ปรึกษาเจ้าของห้อง: " }),
-                        /*#__PURE__*/_jsx("span", { className: "font-bold text-slate-900", children: submittedSummary.teacherName })
-                      ]
-                    }),
-                    submittedSummary.isSubstitute && submittedSummary.checkedBy && /*#__PURE__*/_jsxs("div", {
-                      className: "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-violet-50 border border-violet-200 text-violet-800 text-xs font-bold mt-1",
-                      children: ["🤝 เช็คแทนโดย: ", submittedSummary.checkedBy]
-                    })
-                  ]
-                }),
-                /*#__PURE__*/_jsxs("div", {
-                  className: "grid grid-cols-3 gap-2 text-center pt-1",
-                  children: [
-                    /*#__PURE__*/_jsxs("div", {
-                      className: "p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl",
-                      children: [
-                        /*#__PURE__*/_jsx("div", { className: "text-xl sm:text-2xl font-black text-emerald-700", children: submittedSummary.presentCount }),
-                        /*#__PURE__*/_jsx("div", { className: "text-[11px] font-bold text-emerald-800", children: "มา (คน)" })
-                      ]
-                    }),
-                    /*#__PURE__*/_jsxs("div", {
-                      className: "p-2.5 bg-rose-50 border border-rose-200 rounded-xl",
-                      children: [
-                        /*#__PURE__*/_jsx("div", { className: "text-xl sm:text-2xl font-black text-rose-700", children: submittedSummary.absentCount }),
-                        /*#__PURE__*/_jsx("div", { className: "text-[11px] font-bold text-rose-800", children: "ขาด (คน)" })
-                      ]
-                    }),
-                    /*#__PURE__*/_jsxs("div", {
-                      className: "p-2.5 bg-amber-50 border border-amber-200 rounded-xl",
-                      children: [
-                        /*#__PURE__*/_jsx("div", { className: "text-xl sm:text-2xl font-black text-amber-700", children: submittedSummary.leaveCount }),
-                        /*#__PURE__*/_jsx("div", { className: "text-[11px] font-bold text-amber-800", children: "ลา (คน)" })
-                      ]
-                    })
-                  ]
-                }),
-                (submittedSummary.roomPhotos && Object.keys(submittedSummary.roomPhotos).length > 1) ? /*#__PURE__*/_jsxs("div", {
-                  className: "p-2.5 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-600 space-y-1.5",
-                  children: [
-                    /*#__PURE__*/_jsx("span", { className: "font-bold text-slate-800 block", children: "ภาพถ่ายหลักฐานแยกตามชั้นปี:" }),
                     /*#__PURE__*/_jsx("div", {
-                      className: "grid grid-cols-2 gap-2",
+                      className: "w-11 h-11 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center flex-shrink-0",
+                      children: /*#__PURE__*/_jsx(Icon.Check, { className: "w-6 h-6 text-emerald-600 stroke-2" })
+                    }),
+                    /*#__PURE__*/_jsxs("div", {
+                      className: "min-w-0 text-left",
+                      children: [
+                        /*#__PURE__*/_jsx("h2", {
+                          className: "text-base sm:text-lg font-extrabold text-slate-900 tracking-tight leading-snug",
+                          children: submittedSummary.checkinMode === 'club'
+                            ? "บันทึกกิจกรรมชมรมเรียบร้อย"
+                            : (submittedSummary.checkinMode === 'central'
+                              ? "บันทึกกิจกรรมกลางเรียบร้อย"
+                              : "บันทึกการเข้าแถวเรียบร้อย")
+                        }),
+                        /*#__PURE__*/_jsx("p", {
+                          className: "text-xs text-slate-500",
+                          children: `วันที่ ${formatThaiDateFull(submittedSummary.checkDate)}`
+                        })
+                      ]
+                    })
+                  ]
+                }),
+
+                /* Unified Clean Receipt Card */
+                /*#__PURE__*/_jsxs("div", {
+                  className: "bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-3 text-left",
+                  children: [
+                    /* Room & Teacher Info */
+                    /*#__PURE__*/_jsxs("div", {
+                      className: "space-y-0.5 pb-2.5 border-b border-slate-100",
+                      children: [
+                        /*#__PURE__*/_jsx("div", {
+                          className: "text-sm font-extrabold text-slate-900",
+                          children: `${submittedSummary.classLevel} ${formatDeptDisplay(submittedSummary.department)}`
+                        }),
+                        /*#__PURE__*/_jsxs("div", {
+                          className: "text-xs text-slate-500 flex items-center gap-2 flex-wrap",
+                          children: [
+                            /*#__PURE__*/_jsxs("span", { children: ["ครูที่ปรึกษา: ", submittedSummary.teacherName] }),
+                            submittedSummary.isSubstitute && submittedSummary.checkedBy && /*#__PURE__*/_jsxs("span", {
+                              className: "px-2 py-0.5 rounded-md bg-violet-50 border border-violet-200 text-violet-800 text-[11px] font-bold",
+                              children: ["🤝 แทนโดย ", submittedSummary.checkedBy]
+                            })
+                          ]
+                        })
+                      ]
+                    }),
+
+                    /* Clean 2-col (or 3-col if leave > 0) Counters */
+                    /*#__PURE__*/_jsxs("div", {
+                      className: `grid ${submittedSummary.leaveCount > 0 ? 'grid-cols-3' : 'grid-cols-2'} gap-2 text-center`,
+                      children: [
+                        /*#__PURE__*/_jsxs("div", {
+                          className: "py-2.5 px-2 bg-emerald-50/70 border border-emerald-200/80 rounded-xl",
+                          children: [
+                            /*#__PURE__*/_jsx("div", { className: "text-xl font-black font-mono text-emerald-700 leading-none", children: submittedSummary.presentCount }),
+                            /*#__PURE__*/_jsx("div", { className: "text-[11px] font-semibold text-emerald-800 mt-1", children: "มา (คน)" })
+                          ]
+                        }),
+                        /*#__PURE__*/_jsxs("div", {
+                          className: "py-2.5 px-2 bg-rose-50/70 border border-rose-200/80 rounded-xl",
+                          children: [
+                            /*#__PURE__*/_jsx("div", { className: "text-xl font-black font-mono text-rose-600 leading-none", children: submittedSummary.absentCount }),
+                            /*#__PURE__*/_jsx("div", { className: "text-[11px] font-semibold text-rose-700 mt-1", children: "ขาด (คน)" })
+                          ]
+                        }),
+                        submittedSummary.leaveCount > 0 && /*#__PURE__*/_jsxs("div", {
+                          className: "py-2.5 px-2 bg-amber-50/70 border border-amber-200/80 rounded-xl",
+                          children: [
+                            /*#__PURE__*/_jsx("div", { className: "text-xl font-black font-mono text-amber-700 leading-none", children: submittedSummary.leaveCount }),
+                            /*#__PURE__*/_jsx("div", { className: "text-[11px] font-semibold text-amber-800 mt-1", children: "ลา (คน)" })
+                          ]
+                        })
+                      ]
+                    }),
+
+                    /* Compact Photo Confirmation */
+                    (submittedSummary.roomPhotos && Object.keys(submittedSummary.roomPhotos).length > 1) ? /*#__PURE__*/_jsx("div", {
+                      className: "flex flex-wrap gap-1.5 pt-0.5",
                       children: Object.entries(submittedSummary.roomPhotos).map(([lvl, photo]) => /*#__PURE__*/_jsxs("div", {
                         key: lvl,
-                        className: "flex items-center gap-2 bg-white p-1.5 rounded-lg border border-slate-200",
+                        className: "flex items-center gap-1.5 bg-slate-50 px-2 py-1 rounded-lg border border-slate-200/80 text-[11px]",
                         children: [
-                          /*#__PURE__*/_jsx("img", { src: photo, alt: lvl, className: "w-9 h-9 object-cover rounded-md flex-shrink-0" }),
-                          /*#__PURE__*/_jsxs("div", {
-                            className: "min-w-0 leading-tight",
-                            children: [
-                              /*#__PURE__*/_jsx("span", { className: "font-bold text-xs text-slate-800 block truncate", children: lvl }),
-                              /*#__PURE__*/_jsx("span", { className: "text-[10px] text-emerald-700 font-semibold block", children: "✓ แนบแล้ว" })
-                            ]
-                          })
+                          /*#__PURE__*/_jsx("img", { src: photo, alt: lvl, className: "w-6 h-6 object-cover rounded flex-shrink-0" }),
+                          /*#__PURE__*/_jsx("span", { className: "font-semibold text-slate-700", children: lvl }),
+                          /*#__PURE__*/_jsx("span", { className: "text-emerald-600 font-bold", children: "✓" })
                         ]
                       }))
-                    })
-                  ]
-                }) : (submittedSummary.photoUrl && /*#__PURE__*/_jsxs("div", {
-                  className: "flex items-center gap-2.5 p-2.5 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-600",
-                  children: [
-                    /*#__PURE__*/_jsx("img", {
-                      src: submittedSummary.photoUrl,
-                      alt: "Evidence",
-                      className: "w-11 h-11 object-cover rounded-lg border border-slate-300 flex-shrink-0"
-                    }),
-                    /*#__PURE__*/_jsxs("div", {
-                      className: "min-w-0",
+                    }) : (submittedSummary.photoUrl && /*#__PURE__*/_jsxs("div", {
+                      className: "flex items-center gap-2.5 pt-0.5 text-xs text-slate-600",
                       children: [
-                        /*#__PURE__*/_jsx("span", {
-                          className: "font-bold text-slate-800 block truncate",
-                          children: submittedSummary.checkinMode === 'club'
-                            ? "ภาพถ่ายหลักฐานกิจกรรมชมรม"
-                            : (submittedSummary.checkinMode === 'central'
-                              ? "ภาพถ่ายหลักฐานกิจกรรมกลาง"
-                              : "ภาพถ่ายหลักฐานหน้าเสาธง")
+                        /*#__PURE__*/_jsx("img", {
+                          src: submittedSummary.photoUrl,
+                          alt: "Evidence",
+                          className: "w-9 h-9 object-cover rounded-lg border border-slate-200 flex-shrink-0"
                         }),
-                        /*#__PURE__*/_jsx("span", { className: "text-[11px] text-emerald-700 font-semibold", children: "✓ แนบเข้าสู่ระบบเรียบร้อยแล้ว" })
+                        /*#__PURE__*/_jsx("span", { className: "font-semibold text-emerald-700", children: "✓ แนบภาพถ่ายหลักฐานเรียบร้อยแล้ว" })
                       ]
-                    })
+                    }))
                   ]
-                }))
-              ]
-            }),
-            /*#__PURE__*/_jsxs("div", {
-              className: "w-full max-w-md space-y-2.5 pt-1",
-              children: [
-                (() => {
-                  const buildLineOpenChatReport = () => {
-                    try {
-                      const sum = submittedSummary;
-                      if (!sum) return '';
-                      const dateFormatted = typeof formatThaiDateFull === 'function'
-                        ? formatThaiDateFull(sum.checkDate)
-                        : (sum.checkDate || '');
-                      const total = sum.totalStudents || 0;
-                      const present = sum.presentCount || 0;
-                      const absent = sum.absentCount || 0;
-                      const pct = total > 0 ? Math.round((present / total) * 100) : 0;
+                }),
 
-                      let text = '🚩 รายงานการเข้าแถวหน้าเสาธง\n' +
-                        'วิทยาลัยการอาชีพด่านซ้าย\n' +
-                        `🗓️ วันที่: ${dateFormatted}\n` +
-                        `🏫 ${sum.classLevel || ''} ${sum.department || ''}\n` +
-                        `ครูที่ปรึกษา: ${sum.teacherName || ''}\n` +
-                        (sum.isSubstitute && sum.checkedBy ? `🤝 เช็คแทนโดย: ${sum.checkedBy}\n` : '') +
-                        '━━━━━━━━━━━━━━━━━━\n' +
-                        `📊 สรุปยอด${sum.isCombined ? 'รวม' : 'วันนี้'} (ทั้งหมด ${total} คน)\n` +
-                        `• มา: ${present} คน (${pct}%)\n` +
-                        `• ขาด: ${absent} คน\n` +
-                        '━━━━━━━━━━━━━━━━━━\n' +
-                        '📋 รายชื่อนักเรียนที่ขาดวันนี้:\n';
+                /* Clean Action Buttons */
+                /*#__PURE__*/_jsxs("div", {
+                  className: "space-y-2",
+                  children: [
+                    (() => {
+                      const buildLineOpenChatReport = () => {
+                        try {
+                          const sum = submittedSummary;
+                          if (!sum) return '';
+                          const dateFormatted = typeof formatThaiDateFull === 'function'
+                            ? formatThaiDateFull(sum.checkDate)
+                            : (sum.checkDate || '');
+                          const total = sum.totalStudents || 0;
+                          const present = sum.presentCount || 0;
+                          const absent = sum.absentCount || 0;
+                          const pct = total > 0 ? Math.round((present / total) * 100) : 0;
 
-                      const absList = sum.absentList || [];
-                      if (absList.length === 0) {
-                        text += sum.isCombined
-                          ? '🎉 วันนี้ทุกห้องมาเข้าแถวครบ 100% (ไม่มีคนขาด)\n'
-                          : '🎉 วันนี้มาเข้าแถวครบทุกคน 100% (ไม่มีคนขาด)\n';
-                      } else if (sum.isCombined && sum.teacherRooms && sum.teacherRooms.length > 1) {
-                        sum.teacherRooms.forEach(rm => {
-                          const roomLabel = `ชั้น ${rm.class_level || ''} ${typeof formatDeptDisplay === 'function' ? formatDeptDisplay(rm.department) : (rm.department || '')}`;
-                          const rmStudents = (roomStudents || []).filter(rs => 
-                            (rs.room_id && rm.id && rs.room_id === rm.id) ||
-                            (rs.class_level === rm.class_level && (typeof normalizeDepartmentName === 'function' ? normalizeDepartmentName(rs.department) === normalizeDepartmentName(rm.department) : rs.department === rm.department))
-                          );
-                          const rmTotal = rmStudents.length;
-                          const rmAbs = absList.filter(st => 
-                            (st.room_id && rm.id && st.room_id === rm.id) ||
-                            (st.class_level === rm.class_level && (typeof normalizeDepartmentName === 'function' ? normalizeDepartmentName(st.department) === normalizeDepartmentName(rm.department) : st.department === rm.department))
-                          );
-                          const rmPres = Math.max(0, rmTotal - rmAbs.length);
+                          let text = '🚩 รายงานการเข้าแถวหน้าเสาธง\n' +
+                            'วิทยาลัยการอาชีพด่านซ้าย\n' +
+                            `🗓️ วันที่: ${dateFormatted}\n` +
+                            `🏫 ${sum.classLevel || ''} ${sum.department || ''}\n` +
+                            `ครูที่ปรึกษา: ${sum.teacherName || ''}\n` +
+                            (sum.isSubstitute && sum.checkedBy ? `🤝 เช็คแทนโดย: ${sum.checkedBy}\n` : '') +
+                            '━━━━━━━━━━━━━━━━━━\n' +
+                            `📊 สรุปยอด${sum.isCombined ? 'รวม' : 'วันนี้'} (ทั้งหมด ${total} คน)\n` +
+                            `• มา: ${present} คน (${pct}%)\n` +
+                            `• ขาด: ${absent} คน\n` +
+                            '━━━━━━━━━━━━━━━━━━\n' +
+                            '📋 รายชื่อนักเรียนที่ขาดวันนี้:\n';
 
-                          text += `\n📂 ${roomLabel} (มา ${rmPres}/${rmTotal} คน):\n`;
-                          if (rmAbs.length === 0) {
-                            text += '  🎉 วันนี้มาครบ 100%\n';
+                          const absList = sum.absentList || [];
+                          if (absList.length === 0) {
+                            text += sum.isCombined
+                              ? '🎉 วันนี้ทุกห้องมาเข้าแถวครบ 100% (ไม่มีคนขาด)\n'
+                              : '🎉 วันนี้มาเข้าแถวครบทุกคน 100% (ไม่มีคนขาด)\n';
+                          } else if (sum.isCombined && sum.teacherRooms && sum.teacherRooms.length > 1) {
+                            sum.teacherRooms.forEach(rm => {
+                              const roomLabel = `ชั้น ${rm.class_level || ''} ${typeof formatDeptDisplay === 'function' ? formatDeptDisplay(rm.department) : (rm.department || '')}`;
+                              const rmStudents = (roomStudents || []).filter(rs => 
+                                (rs.room_id && rm.id && rs.room_id === rm.id) ||
+                                (rs.class_level === rm.class_level && (typeof normalizeDepartmentName === 'function' ? normalizeDepartmentName(rs.department) === normalizeDepartmentName(rm.department) : rs.department === rm.department))
+                              );
+                              const rmTotal = rmStudents.length;
+                              const rmAbs = absList.filter(st => 
+                                (st.room_id && rm.id && st.room_id === rm.id) ||
+                                (st.class_level === rm.class_level && (typeof normalizeDepartmentName === 'function' ? normalizeDepartmentName(st.department) === normalizeDepartmentName(rm.department) : st.department === rm.department))
+                              );
+                              const rmPres = Math.max(0, rmTotal - rmAbs.length);
+
+                              text += `\n📂 ${roomLabel} (มา ${rmPres}/${rmTotal} คน):\n`;
+                              if (rmAbs.length === 0) {
+                                text += '  🎉 วันนี้มาครบ 100%\n';
+                              } else {
+                                rmAbs.forEach((st, idx) => {
+                                  const statStr = `มา ${st.present || 0}/${st.total || 1} วัน${st.isRisk ? ' • ⚠️ เสี่ยง' : ''}`;
+                                  text += `  ${idx + 1}. ${st.name || 'นักเรียน'}\n     └ ${statStr}\n`;
+                                });
+                              }
+                            });
                           } else {
-                            rmAbs.forEach((st, idx) => {
+                            absList.forEach((st, idx) => {
                               const statStr = `มา ${st.present || 0}/${st.total || 1} วัน${st.isRisk ? ' • ⚠️ เสี่ยง' : ''}`;
                               text += `  ${idx + 1}. ${st.name || 'นักเรียน'}\n     └ ${statStr}\n`;
                             });
                           }
+
+                          text += '━━━━━━━━━━━━━━━━━━\n' +
+                            '📍 บันทึกข้อมูลและแนบภาพถ่ายหน้าเสาธงเรียบร้อย';
+                          return text;
+                        } catch (err) {
+                          console.error('buildLineOpenChatReport error:', err);
+                          return `🚩 รายงานการเข้าแถวหน้าเสาธง\nวิทยาลัยการอาชีพด่านซ้าย\nวันที่: ${submittedSummary?.checkDate || ''}\nห้อง: ${submittedSummary?.classLevel || ''} ${submittedSummary?.department || ''}\nครู: ${submittedSummary?.teacherName || ''}\n• มา: ${submittedSummary?.presentCount || 0} คน\n• ขาด: ${submittedSummary?.absentCount || 0} คน\nสถานะ: บันทึกข้อมูลเรียบร้อย`;
+                        }
+                      };
+
+                      const handleSendLineDirect = async () => {
+                        const reportText = buildLineOpenChatReport();
+                        if (!reportText) return;
+                        try {
+                          await safeCopyToClipboard(reportText);
+                          setIsCopiedLine(true);
+                          setTimeout(() => setIsCopiedLine(false), 3000);
+                        } catch (_) {}
+                        const shareUrl = `https://line.me/R/share?text=${encodeURIComponent(reportText)}`;
+                        const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+                        if (isMobile) {
+                          window.location.href = shareUrl;
+                        } else {
+                          const win = window.open(shareUrl, '_blank');
+                          if (!win) window.location.href = shareUrl;
+                        }
+                      };
+
+                      const handleCopyLineReport = () => {
+                        const reportText = buildLineOpenChatReport();
+                        if (!reportText) return;
+                        safeCopyToClipboard(reportText).then(() => {
+                          setIsCopiedLine(true);
+                          setTimeout(() => setIsCopiedLine(false), 3000);
+                        }).catch(() => {
+                          prompt('กรุณาคัดลอกข้อความด้านล่างเพื่อส่งเข้ากลุ่ม LINE:', reportText);
                         });
-                      } else {
-                        absList.forEach((st, idx) => {
-                          const statStr = `มา ${st.present || 0}/${st.total || 1} วัน${st.isRisk ? ' • ⚠️ เสี่ยง' : ''}`;
-                          text += `  ${idx + 1}. ${st.name || 'นักเรียน'}\n     └ ${statStr}\n`;
-                        });
-                      }
+                      };
 
-                      text += '━━━━━━━━━━━━━━━━━━\n' +
-                        '📍 บันทึกข้อมูลและแนบภาพถ่ายหน้าเสาธงเรียบร้อย';
-                      return text;
-                    } catch (err) {
-                      console.error('buildLineOpenChatReport error:', err);
-                      return `🚩 รายงานการเข้าแถวหน้าเสาธง\nวิทยาลัยการอาชีพด่านซ้าย\nวันที่: ${submittedSummary?.checkDate || ''}\nห้อง: ${submittedSummary?.classLevel || ''} ${submittedSummary?.department || ''}\nครู: ${submittedSummary?.teacherName || ''}\n• มา: ${submittedSummary?.presentCount || 0} คน\n• ขาด: ${submittedSummary?.absentCount || 0} คน\nสถานะ: บันทึกข้อมูลเรียบร้อย`;
-                    }
-                  };
+                      const previewText = buildLineOpenChatReport();
 
-                  const handleSendLineDirect = async () => {
-                    const reportText = buildLineOpenChatReport();
-                    if (!reportText) return;
-
-                    // 1. Always copy text to clipboard as safety buffer (works everywhere)
-                    try {
-                      await safeCopyToClipboard(reportText);
-                      setIsCopiedLine(true);
-                      setTimeout(() => setIsCopiedLine(false), 3000);
-                    } catch (_) {}
-
-                    // 2. Direct LINE App Jump (Universal Link / Line Scheme)
-                    // Directly launches the LINE application on iOS and Android to select the chat/group
-                    const shareUrl = `https://line.me/R/share?text=${encodeURIComponent(reportText)}`;
-                    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-                    if (isMobile) {
-                      window.location.href = shareUrl;
-                    } else {
-                      const win = window.open(shareUrl, '_blank');
-                      if (!win) window.location.href = shareUrl;
-                    }
-                  };
-
-                  const handleCopyLineReport = () => {
-                    const reportText = buildLineOpenChatReport();
-                    if (!reportText) return;
-
-                    safeCopyToClipboard(reportText).then(() => {
-                      setIsCopiedLine(true);
-                      setTimeout(() => setIsCopiedLine(false), 3000);
-                    }).catch(() => {
-                      prompt('กรุณาคัดลอกข้อความด้านล่างเพื่อส่งเข้ากลุ่ม LINE:', reportText);
-                    });
-                  };
-
-                  const previewText = buildLineOpenChatReport();
-
-                  return /*#__PURE__*/_jsxs("div", {
-                    className: "space-y-2.5",
-                    children: [
-                      /*#__PURE__*/_jsxs("button", {
-                        type: "button",
-                        onClick: handleSendLineDirect,
-                        className: "w-full py-3.5 bg-[#06C755] hover:bg-[#05b34c] active:bg-[#049f43] text-white font-bold rounded-2xl text-xs sm:text-sm shadow-md cursor-pointer flex items-center justify-center gap-2 transition-all active:scale-[0.99]",
+                      return /*#__PURE__*/_jsxs("div", {
+                        className: "space-y-2",
                         children: [
-                          /*#__PURE__*/_jsx(Icon.Message, { className: "w-4 h-4 text-white" }),
-                          "📲 ส่งรายงานเข้าแอป LINE (เลือกกลุ่มแชท)"
-                        ]
-                      }),
-                      /*#__PURE__*/_jsxs("button", {
-                        type: "button",
-                        onClick: handleCopyLineReport,
-                        className: "w-full py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold rounded-xl text-xs shadow-2xs cursor-pointer flex items-center justify-center gap-1.5 transition-all",
-                        children: [
-                          /*#__PURE__*/_jsx(Icon.Document, { className: "w-3.5 h-3.5" }),
-                          isCopiedLine ? "✓ คัดลอกข้อความสรุปเรียบร้อยแล้ว!" : "📋 คัดลอกข้อความสรุป (สำหรับนำไปวางเอง)"
-                        ]
-                      }),
-                      /*#__PURE__*/_jsxs("details", {
-                        className: "p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-left text-xs space-y-1.5",
-                        children: [
-                          /*#__PURE__*/_jsxs("summary", {
-                            className: "font-bold text-slate-700 cursor-pointer flex items-center justify-between select-none text-[11px]",
+                          /* Side-by-side LINE Share + Copy */
+                          /*#__PURE__*/_jsxs("div", {
+                            className: "flex gap-2",
                             children: [
-                              /*#__PURE__*/_jsx("span", { children: "🔍 กดดูตัวอย่างข้อความสรุปที่จะส่ง" }),
-                              /*#__PURE__*/_jsx("span", { className: "text-slate-400 text-[10px]", children: "คลิกเพื่อเปิด/ปิด" })
+                              /*#__PURE__*/_jsxs("button", {
+                                type: "button",
+                                onClick: handleSendLineDirect,
+                                className: "flex-1 py-2.5 bg-[#06C755] hover:bg-[#05b34c] text-white font-bold rounded-xl text-xs sm:text-sm cursor-pointer flex items-center justify-center gap-1.5 transition-all active:scale-[0.99] shadow-xs",
+                                children: [
+                                  /*#__PURE__*/_jsx(Icon.Message, { className: "w-4 h-4 text-white" }),
+                                  "ส่งเข้า LINE"
+                                ]
+                              }),
+                              /*#__PURE__*/_jsxs("button", {
+                                type: "button",
+                                onClick: handleCopyLineReport,
+                                className: "px-3.5 py-2.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold rounded-xl text-xs cursor-pointer flex items-center justify-center gap-1.5 transition-colors",
+                                children: [
+                                  /*#__PURE__*/_jsx(Icon.Document, { className: "w-3.5 h-3.5 text-slate-500" }),
+                                  isCopiedLine ? "คัดลอกแล้ว ✓" : "คัดลอก"
+                                ]
+                              })
                             ]
                           }),
-                          /*#__PURE__*/_jsx("textarea", {
-                            readOnly: true,
-                            value: previewText,
-                            onClick: e => e.target.select(),
-                            className: "w-full h-32 p-2 bg-white border border-slate-200 rounded-lg text-[11px] font-mono text-slate-800 focus:outline-none custom-scroll resize-none"
+                          /* Minimal Collapsible Preview */
+                          /*#__PURE__*/_jsxs("details", {
+                            className: "text-left text-xs",
+                            children: [
+                              /*#__PURE__*/_jsx("summary", {
+                                className: "text-[11px] font-semibold text-slate-500 hover:text-slate-800 cursor-pointer select-none py-1 text-center",
+                                children: "ดูตัวอย่างข้อความที่จะส่ง LINE ▾"
+                              }),
+                              /*#__PURE__*/_jsx("textarea", {
+                                readOnly: true,
+                                value: previewText,
+                                onClick: e => e.target.select(),
+                                className: "w-full h-28 mt-1.5 p-2.5 bg-white border border-slate-200 rounded-xl text-[11px] font-mono text-slate-700 focus:outline-none custom-scroll resize-none"
+                              })
+                            ]
                           })
                         ]
-                      })
-                    ]
-                  });
-                })(),
-                /*#__PURE__*/_jsxs("button", {
-                  type: "button",
-                  onClick: () => {
-                    if (onSuccessUpdate) onSuccessUpdate();
-                    onClose();
-                  },
-                  className: "w-full py-3 bg-slate-900 hover:bg-slate-800 active:bg-black text-white font-black rounded-xl text-xs sm:text-sm shadow-md cursor-pointer flex items-center justify-center gap-1.5 transition-all",
-                  children: [
-                    /*#__PURE__*/_jsx(Icon.Check, { className: "w-4 h-4 text-emerald-400" }),
-                    "เสร็จสิ้น / กลับสู่หน้าแดชบอร์ด"
+                      });
+                    })(),
+
+                    /* Bottom Navigation Row */
+                    /*#__PURE__*/_jsxs("div", {
+                      className: "flex gap-2 pt-0.5",
+                      children: [
+                        loggedInTeacher && sameDeptOtherGroups.length > 0 && /*#__PURE__*/_jsx("button", {
+                          type: "button",
+                          onClick: () => {
+                            setShowSubstitutePicker(true);
+                            setStep('checkin_sheet');
+                          },
+                          className: "px-3.5 py-2.5 bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 font-bold rounded-xl text-xs cursor-pointer transition-colors whitespace-nowrap",
+                          children: "🤝 เช็คแทนห้องอื่นต่อ"
+                        }),
+                        /*#__PURE__*/_jsx("button", {
+                          type: "button",
+                          onClick: () => {
+                            if (onSuccessUpdate) onSuccessUpdate();
+                            onClose();
+                          },
+                          className: "flex-1 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-xs sm:text-sm cursor-pointer transition-colors",
+                          children: "เสร็จสิ้น"
+                        })
+                      ]
+                    })
                   ]
                 })
               ]
