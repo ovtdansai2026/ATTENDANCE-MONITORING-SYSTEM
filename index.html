@@ -3630,6 +3630,7 @@ useEffect(() => {
             normDept,
             cLvl: rawLvl,
             sessNo,
+            activityTitle: parsedNotes.activity_title || `กิจกรรมชมรมวิชาชีพ ครั้งที่ ${sessNo}`,
             presentStudentIds: Array.isArray(parsedNotes.present_student_ids) ? parsedNotes.present_student_ids.map(id => String(id).trim()) : null
           });
         }
@@ -3700,18 +3701,28 @@ useEffect(() => {
         const normDept = normalizeDepartmentName(s.department);
         const sLvl = String(s.pure_level || '').trim();
         const sId = String(s.id || s.student_id).trim();
-        const roomClubSessions = clubSessions.filter(cs => {
-          const matchDept = cs.normDept === normDept || cs.normDept.includes(normDept) || normDept.includes(cs.normDept);
-          const matchLvl = !cs.cLvl || cs.cLvl === sLvl || sLvl.includes(cs.cLvl) || cs.cLvl.includes(sLvl);
-          return matchDept && matchLvl;
-        });
+        const roomClubSessions = clubSessions
+          .filter(cs => {
+            const matchDept = cs.normDept === normDept || cs.normDept.includes(normDept) || normDept.includes(cs.normDept);
+            const matchLvl = !cs.cLvl || cs.cLvl === sLvl || sLvl.includes(cs.cLvl) || cs.cLvl.includes(sLvl);
+            return matchDept && matchLvl;
+          })
+          .sort((a, b) => Number(a.sessNo) - Number(b.sessNo));
         const clubTotal = roomClubSessions.length;
-        const clubAttendedCount = roomClubSessions.filter(cs => {
-          if (Array.isArray(cs.presentStudentIds) && cs.presentStudentIds.length > 0) {
-            return cs.presentStudentIds.includes(sId) || cs.presentStudentIds.includes(String(s.student_id).trim());
-          }
-          return true;
-        }).length;
+        const clubSessionsDetail = roomClubSessions.map(cs => {
+          const attended = isGraduated
+            ? true
+            : (Array.isArray(cs.presentStudentIds)
+              ? (cs.presentStudentIds.includes(sId) || cs.presentStudentIds.includes(String(s.student_id).trim()))
+              : true);
+          return {
+            sessNo: Number(cs.sessNo) || 1,
+            title: cs.activityTitle || `กิจกรรมชมรมวิชาชีพ ครั้งที่ ${cs.sessNo}`,
+            date: cs.check_date || '',
+            attended
+          };
+        });
+        const clubAttendedCount = clubSessionsDetail.filter(cs => cs.attended).length;
         const clubPresent = isGraduated ? clubTotal : clubAttendedCount;
         const clubPercent = isGraduated ? 100 : (clubTotal > 0 ? Math.min(100, Math.round((clubPresent / clubTotal) * 100)) : 100);
 
@@ -3740,6 +3751,7 @@ useEffect(() => {
           clubTotal,
           clubPercent,
           clubPassed: clubPercent >= 80,
+          clubSessionsDetail,
           passCount: isGraduated ? 3 : isTermNotStarted ? 3 : (
             (pct >= 80 ? 1 : 0) +
             ((totalCentralActs === 0 || centralPercent >= 80) ? 1 : 0) +
@@ -8924,6 +8936,64 @@ function StudentDetailModal({
                           /*#__PURE__*/_jsx("span", {
                             className: "font-semibold text-slate-600",
                             children: student.clubTotal > 0 ? (student.clubPercent >= 80 ? "ผ่านเกณฑ์ชมรม" : "ยังไม่ผ่านเกณฑ์") : "ยังไม่มีการเช็คชื่อ (0 ครั้ง)"
+                          })
+                        ]
+                      }),
+
+                      /* รายชื่อแต่ละครั้งที่เช็คชมรม (เหมือนกิจกรรมกลาง: เข้า / ไม่เข้า) */
+                      Array.isArray(student.clubSessionsDetail) && student.clubSessionsDetail.length > 0 && /*#__PURE__*/_jsxs("div", {
+                        className: "pt-2 border-t border-amber-200/70 space-y-1.5",
+                        children: [
+                          /*#__PURE__*/_jsxs("div", {
+                            className: "text-[11px] font-bold text-amber-900 flex items-center justify-between",
+                            children: [
+                              /*#__PURE__*/_jsx("span", { children: "รายละเอียดกิจกรรมรายครั้ง:" }),
+                              /*#__PURE__*/_jsx("span", {
+                                className: "text-[10px] text-amber-700 font-normal",
+                                children: "🟢 เข้าร่วม | 🔴 ไม่ได้เข้าร่วม"
+                              })
+                            ]
+                          }),
+                          /*#__PURE__*/_jsx("div", {
+                            className: "space-y-1.5 max-h-48 overflow-y-auto custom-scroll pr-1",
+                            children: student.clubSessionsDetail.map((cs, csIdx) => /*#__PURE__*/_jsxs("div", {
+                              className: `p-2.5 rounded-xl text-xs flex items-center justify-between gap-3 border transition-colors ${
+                                cs.attended
+                                  ? 'bg-emerald-50/80 border-emerald-200/90 text-emerald-950'
+                                  : 'bg-rose-50/80 border-rose-200/90 text-rose-950'
+                              }`,
+                              children: [
+                                /*#__PURE__*/_jsxs("div", {
+                                  className: "flex items-start gap-2 min-w-0 flex-1",
+                                  children: [
+                                    /*#__PURE__*/_jsx("span", {
+                                      className: `w-2.5 h-2.5 rounded-full flex-shrink-0 mt-0.5 ${cs.attended ? 'bg-emerald-500' : 'bg-rose-400'}`
+                                    }),
+                                    /*#__PURE__*/_jsxs("div", {
+                                      className: "min-w-0",
+                                      children: [
+                                        /*#__PURE__*/_jsx("span", {
+                                          className: "font-semibold text-[11.5px] sm:text-xs text-slate-800 break-words leading-snug block",
+                                          children: cs.title || `ครั้งที่ ${cs.sessNo}`
+                                        }),
+                                        cs.date && /*#__PURE__*/_jsx("span", {
+                                          className: "text-[10px] text-slate-500 block",
+                                          children: `ครั้งที่ ${cs.sessNo} • ${formatThaiDateShort(cs.date)}`
+                                        })
+                                      ]
+                                    })
+                                  ]
+                                }),
+                                /*#__PURE__*/_jsx("span", {
+                                  className: `text-[10px] sm:text-[11px] font-bold px-2.5 py-1 rounded-lg flex-shrink-0 whitespace-nowrap border shadow-2xs ${
+                                    cs.attended
+                                      ? 'bg-emerald-100 text-emerald-800 border-emerald-300/80'
+                                      : 'bg-rose-100 text-rose-700 border-rose-300/80'
+                                  }`,
+                                  children: cs.attended ? 'เข้าร่วมแล้ว' : 'ไม่ได้เข้าร่วม'
+                                })
+                              ]
+                            }, `${cs.sessNo}_${csIdx}`))
                           })
                         ]
                       })
