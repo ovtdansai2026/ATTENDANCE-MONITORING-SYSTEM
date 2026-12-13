@@ -2879,6 +2879,26 @@ function App() {
   // ปิดการยิงเช็ก Supabase เบื้องหลังอัตโนมัติ (ประหยัด Egress เป็น 0 เมื่อเปิดค้างไว้ — ตรวจสอบสถานะสดตอนกดเปิดและตอนกดบันทึกแทน)
   const [allowOffHoursCheckin, setAllowOffHoursCheckin] = useState(false);
   const [isTimeRestrictionModalOpen, setIsTimeRestrictionModalOpen] = useState(false);
+  const TEACHER_UPDATE_VERSION = '2026-12-14-v1';
+  const [isTeacherUpdatePopupOpen, setIsTeacherUpdatePopupOpen] = useState(false);
+  const dismissTeacherUpdatePopup = useCallback(() => {
+    try {
+      localStorage.setItem(`teacher_whats_new_seen_${TEACHER_UPDATE_VERSION}`, '1');
+    } catch (_) {}
+    setIsTeacherUpdatePopupOpen(false);
+  }, []);
+  useEffect(() => {
+    if (!loggedInTeacher) {
+      setIsTeacherUpdatePopupOpen(false);
+      return;
+    }
+    try {
+      const seenKey = `teacher_whats_new_seen_${TEACHER_UPDATE_VERSION}`;
+      if (!localStorage.getItem(seenKey)) {
+        setIsTeacherUpdatePopupOpen(true);
+      }
+    } catch (_) {}
+  }, [loggedInTeacher]);
   const [currentCheckinTimeStatus, setCurrentCheckinTimeStatus] = useState(() =>
     getCheckinTimeStatus(specialHolidays, compensatoryDays, isAdminLoggedIn || allowOffHoursCheckin)
   );
@@ -2894,6 +2914,7 @@ function App() {
     isTeacherCheckinModalOpen ||
     isAdvisorModalOpen ||
     isTimeRestrictionModalOpen ||
+    isTeacherUpdatePopupOpen ||
     editingStudentTarget ||
     photoModalTarget ||
     photoModalTeacher
@@ -4828,10 +4849,18 @@ useEffect(() => {
                     ]
                   }),
 
-                  /* Right Actions: Force Refresh + Logout */
+                  /* Right Actions: What's New + Force Refresh + Logout */
                   /*#__PURE__*/_jsxs("div", {
-                    className: "flex items-center gap-2",
+                    className: "flex items-center gap-1.5 sm:gap-2 flex-wrap",
                     children: [
+                      /* Reopen Teacher Update Guide Button */
+                      /*#__PURE__*/_jsxs("button", {
+                        type: "button",
+                        onClick: () => setIsTeacherUpdatePopupOpen(true),
+                        className: "text-violet-700 hover:text-violet-900 bg-violet-50 hover:bg-violet-100 font-bold text-xs flex items-center gap-1 cursor-pointer transition-all px-2.5 py-1.5 rounded-xl border border-violet-200 shadow-2xs active:scale-95",
+                        title: "ดูสรุปฟีเจอร์อัปเดตใหม่สำหรับครู",
+                        children: [/*#__PURE__*/_jsx("span", { children: "✨ อัปเดตใหม่" })]
+                      }),
                       /* One-Tap Refresh / App Update Button for Home Screen Standalone users */
                       /*#__PURE__*/_jsxs("button", {
                         type: "button",
@@ -6885,6 +6914,138 @@ useEffect(() => {
         onClose: () => setIsTimeRestrictionModalOpen(false)
       }),
 
+      // Post-Login What's New Popup (Shown ONLY after a teacher logs in, once per update version)
+      isTeacherUpdatePopupOpen && loggedInTeacher && /*#__PURE__*/_jsx("div", {
+        className: "fixed inset-0 z-[70] bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4",
+        onClick: dismissTeacherUpdatePopup,
+        children: /*#__PURE__*/_jsxs("div", {
+          className: "bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-200",
+          onClick: e => e.stopPropagation(),
+          children: [
+            /* Header */
+            /*#__PURE__*/_jsxs("div", {
+              className: "px-5 py-4 bg-gradient-to-r from-violet-600 via-indigo-600 to-blue-600 text-white flex items-center justify-between gap-3",
+              children: [
+                /*#__PURE__*/_jsxs("div", {
+                  className: "min-w-0",
+                  children: [
+                    /*#__PURE__*/_jsx("span", {
+                      className: "inline-block px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-bold tracking-wide mb-1",
+                      children: "✨ อัปเดตใหม่ • 14 ธ.ค. 69"
+                    }),
+                    /*#__PURE__*/_jsx("h3", {
+                      className: "text-base sm:text-lg font-extrabold tracking-tight leading-snug",
+                      children: "ฟีเจอร์ใหม่สำหรับครูที่ปรึกษา"
+                    })
+                  ]
+                }),
+                /*#__PURE__*/_jsx("button", {
+                  type: "button",
+                  onClick: dismissTeacherUpdatePopup,
+                  className: "w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white cursor-pointer flex-shrink-0 transition-colors",
+                  children: /*#__PURE__*/_jsx(Icon.Close, { className: "w-4 h-4 text-white" })
+                })
+              ]
+            }),
+
+            /* Body: 3 Crisp Feature Cards */
+            /*#__PURE__*/_jsxs("div", {
+              className: "p-4 sm:p-5 space-y-3 max-h-[65vh] overflow-y-auto custom-scroll",
+              children: [
+                /* Feature 1: Same-Department Substitute Check-in */
+                /*#__PURE__*/_jsxs("div", {
+                  className: "p-3.5 rounded-2xl bg-violet-50/90 border border-violet-200 flex items-start gap-3",
+                  children: [
+                    /*#__PURE__*/_jsx("div", {
+                      className: "w-9 h-9 rounded-xl bg-violet-600 text-white flex items-center justify-center text-base flex-shrink-0 shadow-xs",
+                      children: "🤝"
+                    }),
+                    /*#__PURE__*/_jsxs("div", {
+                      className: "min-w-0",
+                      children: [
+                        /*#__PURE__*/_jsx("div", {
+                          className: "text-xs sm:text-sm font-extrabold text-violet-950",
+                          children: "เช็คชื่อแทนเพื่อนครูในแผนกเดียวกันได้แล้ว!"
+                        }),
+                        /*#__PURE__*/_jsx("p", {
+                          className: "text-[11px] sm:text-xs text-violet-900/85 mt-0.5 leading-relaxed",
+                          children: "ในหน้าเช็คชื่อ (เข้าแถว / กิจกรรมกลาง / ชมรม) กดปุ่ม \"เช็คแทนห้องอื่นในแผนก\" เพื่อช่วยเช็คห้องเพื่อนร่วมแผนกได้ทันทีโดยไม่ต้องขอ PIN และระบบจะติดป้ายมาร์กชื่อผู้เช็คแทนไว้อย่างชัดเจน"
+                        })
+                      ]
+                    })
+                  ]
+                }),
+
+                /* Feature 2: Gallery / Album Upload Button */
+                /*#__PURE__*/_jsxs("div", {
+                  className: "p-3.5 rounded-2xl bg-sky-50/90 border border-sky-200 flex items-start gap-3",
+                  children: [
+                    /*#__PURE__*/_jsx("div", {
+                      className: "w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center text-base flex-shrink-0 shadow-xs",
+                      children: "🖼️"
+                    }),
+                    /*#__PURE__*/_jsxs("div", {
+                      className: "min-w-0",
+                      children: [
+                        /*#__PURE__*/_jsx("div", {
+                          className: "text-xs sm:text-sm font-extrabold text-sky-950",
+                          children: "แยกปุ่มถ่ายรูปสด & เลือกรูปจากอัลบั้ม"
+                        }),
+                        /*#__PURE__*/_jsx("p", {
+                          className: "text-[11px] sm:text-xs text-sky-900/85 mt-0.5 leading-relaxed",
+                          children: "สามารถกดปุ่ม \"เลือกรูปจากอัลบั้ม\" เพื่อแนบรูปหลักฐานที่ถ่ายเตรียมไว้ในเครื่องได้สะดวกขึ้น"
+                        })
+                      ]
+                    })
+                  ]
+                }),
+
+                /* Feature 3: Student Daily & Club Breakdown */
+                /*#__PURE__*/_jsxs("div", {
+                  className: "p-3.5 rounded-2xl bg-emerald-50/90 border border-emerald-200 flex items-start gap-3",
+                  children: [
+                    /*#__PURE__*/_jsx("div", {
+                      className: "w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-base flex-shrink-0 shadow-xs",
+                      children: "📋"
+                    }),
+                    /*#__PURE__*/_jsxs("div", {
+                      className: "min-w-0",
+                      children: [
+                        /*#__PURE__*/_jsx("div", {
+                          className: "text-xs sm:text-sm font-extrabold text-emerald-950",
+                          children: "ดูประวัติมา/ขาดรายวันและชมรมรายครั้งของเด็กได้แล้ว"
+                        }),
+                        /*#__PURE__*/_jsx("p", {
+                          className: "text-[11px] sm:text-xs text-emerald-900/85 mt-0.5 leading-relaxed",
+                          children: "กดปุ่ม \"รายละเอียด\" หลังชื่อนักเรียน เพื่อดูย้อนหลังได้ทันทีว่ามา/ขาดวันไหนบ้าง และเข้าชมรมครั้งไหนแล้วบ้าง"
+                        })
+                      ]
+                    })
+                  ]
+                })
+              ]
+            }),
+
+            /* Footer CTA */
+            /*#__PURE__*/_jsxs("div", {
+              className: "px-5 pb-5 pt-2 bg-white border-t border-slate-100 flex flex-col gap-1.5",
+              children: [
+                /*#__PURE__*/_jsx("button", {
+                  type: "button",
+                  onClick: dismissTeacherUpdatePopup,
+                  className: "w-full py-3 rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white font-extrabold text-sm shadow-md shadow-indigo-600/20 cursor-pointer active:scale-[0.99] transition-all",
+                  children: "รับทราบ เข้าสู่หน้าใช้งาน →"
+                }),
+                /*#__PURE__*/_jsx("p", {
+                  className: "text-[10px] text-center text-slate-400",
+                  children: "หน้าต่างนี้จะแสดงเพียงครั้งเดียว (เปิดดูซ้ำได้จากปุ่ม ✨ อัปเดตใหม่)"
+                })
+              ]
+            })
+          ]
+        })
+      }),
+
       // 🤖 STICKMAN ASSISTANT BOT (3 Roles: Student, Teacher, Admin)
       window.StickmanFloatingBubble && /*#__PURE__*/_jsx(window.StickmanFloatingBubble, {
         currentRole: stickmanRoleOverride || (isAdminLoggedIn ? 'admin' : (loggedInTeacher ? 'teacher' : 'student')),
@@ -8113,6 +8274,15 @@ function AttendanceCalendarModal({
                       className: "grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-[30vh] overflow-y-auto custom-scroll pr-1",
                       children: sortedTeachersWithStatus.map(({ teacher: t, sess, isChecked }) => {
                         const isPastDate = selectedDateStr < formatLocalDate(new Date());
+                        let substituteCheckerName = '';
+                        if (isChecked && sess && sess.notes) {
+                          try {
+                            const parsedSessNotes = typeof sess.notes === 'string' ? JSON.parse(sess.notes) : sess.notes;
+                            if (parsedSessNotes && parsedSessNotes.is_substitute && parsedSessNotes.checked_by) {
+                              substituteCheckerName = parsedSessNotes.checked_by;
+                            }
+                          } catch (_) {}
+                        }
 
                         return /*#__PURE__*/_jsxs("div", {
                           className: "space-y-1.5",
@@ -8148,11 +8318,17 @@ function AttendanceCalendarModal({
                                         })
                                       ]
                                     }),
-                                    /*#__PURE__*/_jsx("div", {
-                                      className: `text-[10px] truncate ${
+                                    /*#__PURE__*/_jsxs("div", {
+                                      className: `text-[10px] truncate flex items-center gap-1.5 flex-wrap ${
                                         isChecked ? 'text-slate-500' : 'text-rose-700/80 font-semibold'
                                       }`,
-                                      children: t.department
+                                      children: [
+                                        t.department,
+                                        substituteCheckerName && /*#__PURE__*/_jsxs("span", {
+                                          className: "px-1.5 py-0.2 rounded bg-violet-100 text-violet-800 border border-violet-200 font-bold text-[9px]",
+                                          children: ["🤝 แทนโดย ", substituteCheckerName]
+                                        })
+                                      ]
                                     })
                                   ]
                                 })
@@ -11352,6 +11528,78 @@ function TeacherCheckinModal({
     });
   }, [groupedTeachers, deptFilter, teacherSearch]);
 
+  // Same-department substitute check-in support (allow logged-in teacher to cover colleagues in the same department without PIN)
+  const [showSubstitutePicker, setShowSubstitutePicker] = useState(false);
+
+  const loggedInTeacherDepts = useMemo(() => {
+    if (!loggedInTeacher) return new Set();
+    const set = new Set();
+    const selfNorm = normalizeTeacherName(loggedInTeacher.name);
+    if (loggedInTeacher.department) {
+      const n = normalizeDepartmentName(loggedInTeacher.department);
+      if (n) set.add(n);
+    }
+    (teachers || []).forEach(t => {
+      if (normalizeTeacherName(t.name) === selfNorm && t.department) {
+        const n = normalizeDepartmentName(t.department);
+        if (n) set.add(n);
+      }
+    });
+    return set;
+  }, [loggedInTeacher, teachers]);
+
+  const canSubstituteRoom = useCallback((rm) => {
+    if (!loggedInTeacher || !rm || !rm.department) return false;
+    const normDept = normalizeDepartmentName(rm.department);
+    return Boolean(normDept && loggedInTeacherDepts.has(normDept));
+  }, [loggedInTeacher, loggedInTeacherDepts]);
+
+  const canSubstituteGroup = useCallback((group) => {
+    if (!loggedInTeacher || !group || !Array.isArray(group.rooms)) return false;
+    return group.rooms.some(r => canSubstituteRoom(r));
+  }, [loggedInTeacher, canSubstituteRoom]);
+
+  const sameDeptOtherGroups = useMemo(() => {
+    if (!loggedInTeacher) return [];
+    const selfNorm = normalizeTeacherName(loggedInTeacher.name);
+    return (groupedTeachers || []).filter(g => g.normName !== selfNorm && canSubstituteGroup(g));
+  }, [loggedInTeacher, groupedTeachers, canSubstituteGroup]);
+
+  const isSubstituteMode = Boolean(
+    loggedInTeacher &&
+    !isAdminLoggedIn &&
+    selectedTeacher &&
+    normalizeTeacherName(loggedInTeacher.name) !== normalizeTeacherName(selectedTeacher.name)
+  );
+
+  const handleQuickSwitchSubstituteGroup = (targetGroup) => {
+    if (!targetGroup || !targetGroup.primaryRoom) return;
+    if (hasUnsavedChanges) {
+      const ok = confirm(`คุณมีข้อมูลการเช็คชื่อที่ยังไม่ได้กดบันทึก\nต้องการสลับไปเช็คชื่อแทน ${targetGroup.name} ทันทีหรือไม่?`);
+      if (!ok) return;
+    }
+    setHasUnsavedChanges(false);
+    setSelectedTeacher(targetGroup.primaryRoom);
+    setDbTeacherRooms(targetGroup.rooms || [targetGroup.primaryRoom]);
+    setIsAllRoomsCombined(true);
+    setShowSubstitutePicker(false);
+  };
+
+  const handleReturnToOwnRoom = () => {
+    if (!loggedInTeacher) return;
+    if (hasUnsavedChanges) {
+      const ok = confirm('คุณมีข้อมูลการเช็คชื่อที่ยังไม่ได้กดบันทึก\nต้องการกลับไปห้องของตนเองหรือไม่?');
+      if (!ok) return;
+    }
+    const selfNorm = normalizeTeacherName(loggedInTeacher.name);
+    const ownGroup = (groupedTeachers || []).find(g => g.normName === selfNorm);
+    setHasUnsavedChanges(false);
+    setSelectedTeacher(ownGroup ? ownGroup.primaryRoom : loggedInTeacher);
+    setDbTeacherRooms(ownGroup ? ownGroup.rooms : [loggedInTeacher]);
+    setIsAllRoomsCombined(true);
+    setShowSubstitutePicker(false);
+  };
+
   // Sibling rooms managed by the same teacher (Multi-room support with whitespace & title normalization)
   const teacherRooms = useMemo(() => {
     if (!selectedTeacher) return [];
@@ -12183,6 +12431,11 @@ function TeacherCheckinModal({
             recorded_at: new Date().toISOString(),
             retroactive: isPastDate
           };
+          if (isSubstituteMode && loggedInTeacher) {
+            sessionNotesObj.is_substitute = true;
+            sessionNotesObj.checked_by = loggedInTeacher.name;
+            sessionNotesObj.owner_teacher = selectedTeacher.name;
+          }
 
           if (checkinMode === 'central') {
             const actId = selectedCentralActivity ? String(selectedCentralActivity.id).toLowerCase() : 'unknown';
@@ -12332,6 +12585,8 @@ function TeacherCheckinModal({
       setSubmittedSummary({
         checkDate,
         teacherName: selectedTeacher.name,
+        isSubstitute: isSubstituteMode,
+        checkedBy: (isSubstituteMode && loggedInTeacher) ? loggedInTeacher.name : null,
         department: (isAllRoomsCombined && teacherRooms.length > 1)
           ? teacherRooms.map(r => formatDeptDisplay(r.department)).filter((v, i, a) => a.indexOf(v) === i).join(', ')
           : selectedTeacher.department,
@@ -12501,6 +12756,8 @@ function TeacherCheckinModal({
               }) : filteredTeacherGroups.map(group => {
                 const photoSrc = group.photo_url;
                 const isMultiRoom = group.rooms.length > 1;
+                const isSelfGroup = Boolean(loggedInTeacher && normalizeTeacherName(loggedInTeacher.name) === group.normName);
+                const isSameDeptSub = Boolean(loggedInTeacher && !isAdminLoggedIn && !isSelfGroup && canSubstituteGroup(group));
                 return /*#__PURE__*/_jsxs("div", {
                   key: group.normName,
                   onClick: () => {
@@ -12508,14 +12765,17 @@ function TeacherCheckinModal({
                     setDbTeacherRooms(group.rooms);
                     setPinInput('');
                     setPinError('');
-                    const isSelf = loggedInTeacher && normalizeTeacherName(loggedInTeacher.name) === group.normName;
-                    if (isAdminLoggedIn || isSelf) {
+                    if (isAdminLoggedIn || isSelfGroup || isSameDeptSub) {
                       setStep('checkin_sheet');
                     } else {
                       setStep('enter_pin');
                     }
                   },
-                  className: "p-3 sm:p-4 bg-white hover:bg-emerald-50/80 active:bg-emerald-100 hover:border-emerald-500 border border-slate-200 rounded-xl sm:rounded-2xl text-left transition-all cursor-pointer flex flex-col justify-between gap-2.5 group active:scale-[0.99] shadow-xs",
+                  className: `p-3 sm:p-4 bg-white active:bg-emerald-100 border rounded-xl sm:rounded-2xl text-left transition-all cursor-pointer flex flex-col justify-between gap-2.5 group active:scale-[0.99] shadow-xs ${
+                    isSameDeptSub
+                      ? 'border-violet-200 hover:bg-violet-50/70 hover:border-violet-400'
+                      : 'border-slate-200 hover:bg-emerald-50/80 hover:border-emerald-500'
+                  }`,
                   children: [
                     /*#__PURE__*/_jsxs("div", {
                       className: "flex items-center gap-3 min-w-0 w-full",
@@ -12553,6 +12813,10 @@ function TeacherCheckinModal({
                                 /*#__PURE__*/_jsx("span", {
                                   className: "text-sm sm:text-base font-black text-slate-900 group-hover:text-emerald-950 truncate",
                                   children: group.name
+                                }),
+                                isSameDeptSub && /*#__PURE__*/_jsx("span", {
+                                  className: "text-[10px] sm:text-[11px] font-bold bg-violet-100 text-violet-800 px-2 py-0.5 rounded-full border border-violet-200 flex-shrink-0",
+                                  children: "🤝 เช็คแทนได้ (แผนกเดียวกัน)"
                                 }),
                                 isMultiRoom && /*#__PURE__*/_jsxs("span", {
                                   className: "text-[10px] sm:text-[11px] font-black bg-teal-100 text-teal-800 px-2 py-0.5 rounded-full border border-teal-200 flex items-center gap-1 flex-shrink-0",
@@ -12606,7 +12870,8 @@ function TeacherCheckinModal({
                             setPinInput('');
                             setPinError('');
                             const isSelf = loggedInTeacher && normalizeTeacherName(loggedInTeacher.name) === normalizeTeacherName(rm.name);
-                            if (isAdminLoggedIn || isSelf) {
+                            const isSubRoom = Boolean(loggedInTeacher && !isAdminLoggedIn && !isSelf && canSubstituteRoom(rm));
+                            if (isAdminLoggedIn || isSelf || isSubRoom) {
                               setStep('checkin_sheet');
                             } else {
                               setStep('enter_pin');
@@ -12869,11 +13134,79 @@ function TeacherCheckinModal({
                               className: "px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200 cursor-pointer shadow-2xs transition-colors flex items-center gap-1",
                               children: [/*#__PURE__*/_jsx(Icon.Users, { className: "w-3.5 h-3.5 text-slate-400" }), "เลือกห้อง/ครูอื่น"]
                             }),
-                            /*#__PURE__*/_jsxs("button", {
+                            !isSubstituteMode && /*#__PURE__*/_jsxs("button", {
                               type: "button",
                               onClick: () => setIsChangePinOpen(true),
                               className: "px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200 cursor-pointer shadow-2xs transition-colors flex items-center gap-1",
                               children: [/*#__PURE__*/_jsx(Icon.Key, { className: "w-3.5 h-3.5 text-slate-400" }), "เปลี่ยน PIN"]
+                            })
+                          ]
+                        })
+                      ]
+                    }),
+
+                    // Substitute Mode Active Banner (when checking on behalf of a same-department colleague)
+                    isSubstituteMode && loggedInTeacher && /*#__PURE__*/_jsxs("div", {
+                      className: "p-2.5 sm:p-3 rounded-xl bg-violet-50 border border-violet-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs",
+                      children: [
+                        /*#__PURE__*/_jsxs("div", {
+                          className: "text-xs text-violet-950 leading-snug",
+                          children: [
+                            /*#__PURE__*/_jsx("div", {
+                              className: "font-extrabold flex items-center gap-1.5",
+                              children: "🤝 โหมดเช็คชื่อแทนเพื่อนครูในแผนกเดียวกัน"
+                            }),
+                            /*#__PURE__*/_jsx("div", {
+                              className: "text-[11px] text-violet-800 mt-0.5",
+                              children: `ระบบจะบันทึกมาร์กไว้ชัดเจนว่าเช็คแทนโดย: ${loggedInTeacher.name}`
+                            })
+                          ]
+                        }),
+                        /*#__PURE__*/_jsx("button", {
+                          type: "button",
+                          onClick: handleReturnToOwnRoom,
+                          className: "px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold cursor-pointer shadow-2xs whitespace-nowrap self-start sm:self-auto transition-colors",
+                          children: "← กลับห้องของฉัน"
+                        })
+                      ]
+                    }),
+
+                    // Quick Same-Department Substitute Switcher (One-Tap, No PIN required)
+                    loggedInTeacher && !isAdminLoggedIn && sameDeptOtherGroups.length > 0 && /*#__PURE__*/_jsxs("div", {
+                      className: "pt-2 border-t border-slate-200/70 space-y-2",
+                      children: [
+                        /*#__PURE__*/_jsxs("button", {
+                          type: "button",
+                          onClick: () => setShowSubstitutePicker(prev => !prev),
+                          className: "w-full sm:w-auto px-3 py-1.5 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 text-xs font-bold flex items-center justify-between sm:justify-start gap-2 cursor-pointer transition-colors",
+                          children: [
+                            /*#__PURE__*/_jsx("span", { children: `🤝 เช็คแทนห้องอื่นในแผนก${formatDeptDisplay(loggedInTeacher.department)} (${sameDeptOtherGroups.length} ครู • ไม่ต้องขอ PIN)` }),
+                            /*#__PURE__*/_jsx("span", { className: "text-[10px]", children: showSubstitutePicker ? "▲" : "▼" })
+                          ]
+                        }),
+                        showSubstitutePicker && /*#__PURE__*/_jsxs("div", {
+                          className: "flex flex-wrap gap-1.5 pt-0.5",
+                          children: [
+                            isSubstituteMode && /*#__PURE__*/_jsx("button", {
+                              type: "button",
+                              onClick: handleReturnToOwnRoom,
+                              className: "px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold cursor-pointer transition-colors",
+                              children: `🏠 ห้องของฉัน (${loggedInTeacher.class_level})`
+                            }),
+                            sameDeptOtherGroups.map(grp => {
+                              const isCurrentTarget = selectedTeacher && normalizeTeacherName(selectedTeacher.name) === grp.normName;
+                              const roomLvls = grp.rooms.map(r => r.class_level).join(', ');
+                              return /*#__PURE__*/_jsx("button", {
+                                key: grp.normName,
+                                type: "button",
+                                onClick: () => handleQuickSwitchSubstituteGroup(grp),
+                                className: `px-2.5 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-all ${
+                                  isCurrentTarget
+                                    ? 'bg-violet-600 text-white border-violet-700 shadow-xs'
+                                    : 'bg-white hover:bg-violet-50 text-slate-700 hover:text-violet-900 border-slate-200 hover:border-violet-300'
+                                }`,
+                                children: `${roomLvls} • ${grp.name}`
+                              }, grp.normName);
                             })
                           ]
                         })
@@ -13623,9 +13956,13 @@ function TeacherCheckinModal({
                     }),
                     /*#__PURE__*/_jsxs("p", {
                       children: [
-                        /*#__PURE__*/_jsx("span", { className: "font-semibold text-slate-500", children: "ครูผู้เช็คชื่อ: " }),
+                        /*#__PURE__*/_jsx("span", { className: "font-semibold text-slate-500", children: "ครูที่ปรึกษาเจ้าของห้อง: " }),
                         /*#__PURE__*/_jsx("span", { className: "font-bold text-slate-900", children: submittedSummary.teacherName })
                       ]
+                    }),
+                    submittedSummary.isSubstitute && submittedSummary.checkedBy && /*#__PURE__*/_jsxs("div", {
+                      className: "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-violet-50 border border-violet-200 text-violet-800 text-xs font-bold mt-1",
+                      children: ["🤝 เช็คแทนโดย: ", submittedSummary.checkedBy]
                     })
                   ]
                 }),
@@ -13724,6 +14061,7 @@ function TeacherCheckinModal({
                         `🗓️ วันที่: ${dateFormatted}\n` +
                         `🏫 ${sum.classLevel || ''} ${sum.department || ''}\n` +
                         `ครูที่ปรึกษา: ${sum.teacherName || ''}\n` +
+                        (sum.isSubstitute && sum.checkedBy ? `🤝 เช็คแทนโดย: ${sum.checkedBy}\n` : '') +
                         '━━━━━━━━━━━━━━━━━━\n' +
                         `📊 สรุปยอด${sum.isCombined ? 'รวม' : 'วันนี้'} (ทั้งหมด ${total} คน)\n` +
                         `• มา: ${present} คน (${pct}%)\n` +

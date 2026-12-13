@@ -7446,11 +7446,20 @@ function dailyAutoBackupTrigger() {
                               tag = 'กิจกรรมกลาง';
                               tagClass = 'bg-purple-50 text-purple-700 border-purple-200';
                             } else if (raw.includes('#club_')) {
-                              const sessNo = raw.match(/#club_(d+)/)?.[1] || '';
+                              const sessNo = raw.match(/#club_(\d+)/)?.[1] || '';
                               tag = 'ชมรม ครั้งที่ ' + sessNo;
                               tagClass = 'bg-amber-50 text-amber-700 border-amber-200';
                             } else {
                               tag = 'หน้าเสาธง';
+                            }
+                            let substituteBy = '';
+                            if (s.notes) {
+                              try {
+                                const parsedRecNotes = typeof s.notes === 'string' ? JSON.parse(s.notes) : s.notes;
+                                if (parsedRecNotes && parsedRecNotes.is_substitute && parsedRecNotes.checked_by) {
+                                  substituteBy = parsedRecNotes.checked_by;
+                                }
+                              } catch (_) {}
                             }
 
                             return /*#__PURE__*/_jsxs("div", {
@@ -7489,7 +7498,11 @@ function dailyAutoBackupTrigger() {
                                               className: "px-1.5 py-0.2 rounded-md text-[10px] font-semibold border " + tagClass,
                                               children: tag
                                             }),
-                                            /*#__PURE__*/_jsxs("span", { className: "text-slate-500 font-normal text-[11px]", children: ["(", s.teacher_name, ")"] })
+                                            /*#__PURE__*/_jsxs("span", { className: "text-slate-500 font-normal text-[11px]", children: ["(", s.teacher_name, ")"] }),
+                                            substituteBy && /*#__PURE__*/_jsxs("span", {
+                                              className: "px-1.5 py-0.2 rounded-md text-[10px] font-bold bg-violet-100 text-violet-800 border border-violet-200",
+                                              children: ["🤝 เช็คแทนโดย ", substituteBy]
+                                            })
                                           ]
                                         }),
                                         /*#__PURE__*/_jsxs("div", {
