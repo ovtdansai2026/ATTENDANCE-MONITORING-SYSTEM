@@ -3307,9 +3307,33 @@ const [adminTab, setAdminTab] = useState('term'); // 'term', 'students', 'logs',
   const fetchStorageStats = async () => {
     setLoadingStorage(true);
     try {
-      const { data, error } = await dbAssembly.rpc('admin_get_storage_stats');
+      const [rpcRes, base64Res] = await Promise.all([
+        dbAssembly.rpc('admin_get_storage_stats'),
+        dbAssembly
+          .from('attendance_checkin_sessions')
+          .select('evidence_photo_url')
+          .like('evidence_photo_url', 'data:%')
+          .then(r => r.data || [])
+          .catch(() => [])
+      ]);
+
+      const { data, error } = rpcRes || {};
       if (!error && data && data.success) {
-        setStorageStats(data);
+        const base64Count = base64Res.length;
+        const base64Bytes = base64Res.reduce((acc, r) => acc + (r.evidence_photo_url ? r.evidence_photo_url.length : 0), 0);
+        const base64Mb = base64Bytes / (1024 * 1024);
+        const totalPhotos = Number(data.total_photos || 0);
+        const drivePhotoCount = Math.max(0, totalPhotos - base64Count);
+        const totalSessions = Number(data.total_sessions || 0);
+        const totalStudents = Number(data.total_students || 0);
+        // Postgres baseline (~30 MB) + table/index rows + actual Base64 photos stored in DB (Google Drive links use negligible DB space)
+        const accurateDbMb = Number((30 + (totalSessions * 0.003) + (totalStudents * 0.002) + base64Mb).toFixed(2));
+        setStorageStats({
+          ...data,
+          estimated_photo_mb: accurateDbMb,
+          base64_photo_count: base64Count,
+          drive_photo_count: drivePhotoCount
+        });
         setLoadingStorage(false);
         return;
       }
@@ -3326,7 +3350,12 @@ const [adminTab, setAdminTab] = useState('term'); // 'term', 'students', 'logs',
       const totalSessions = sessionsRes.length;
       const photos = sessionsRes.filter(s => s.evidence_photo_url && s.evidence_photo_url.length > 50);
       const totalPhotos = photos.length;
-      const estimatedMb = Number(((totalPhotos * 180) / 1024).toFixed(2));
+      const base64Photos = photos.filter(s => String(s.evidence_photo_url || '').startsWith('data:'));
+      const base64Count = base64Photos.length;
+      const drivePhotoCount = Math.max(0, totalPhotos - base64Count);
+      const base64Bytes = base64Photos.reduce((acc, r) => acc + (r.evidence_photo_url ? r.evidence_photo_url.length : 0), 0);
+      const base64Mb = base64Bytes / (1024 * 1024);
+      const estimatedMb = Number((30 + (totalSessions * 0.003) + (totalStudents * 0.002) + base64Mb).toFixed(2));
 
       const termsMap = {};
       summaryRes.forEach(s => {
@@ -3363,6 +3392,8 @@ const [adminTab, setAdminTab] = useState('term'); // 'term', 'students', 'logs',
         total_students: totalStudents,
         total_sessions: totalSessions,
         total_photos: totalPhotos,
+        base64_photo_count: base64Count,
+        drive_photo_count: drivePhotoCount,
         estimated_photo_mb: estimatedMb,
         max_storage_mb: 500,
         terms
@@ -8463,7 +8494,11 @@ function dailyAutoBackupTrigger() {
                           className: "p-2 rounded-xl bg-white/5",
                           children: [
                             /*#__PURE__*/_jsx("div", { className: "text-[11px] text-slate-400", children: "รูปถ่ายหลักฐาน" }),
-                            /*#__PURE__*/_jsxs("div", { className: "text-sm sm:text-base font-bold font-mono text-indigo-300", children: [storageStats?.total_photos || 0, " รูป"] })
+                            /*#__PURE__*/_jsxs("div", { className: "text-sm sm:text-base font-bold font-mono text-indigo-300", children: [storageStats?.total_photos || 0, " รูป"] }),
+                            storageStats && typeof storageStats.drive_photo_count === 'number' && /*#__PURE__*/_jsxs("div", {
+                              className: "text-[10px] text-emerald-300/90 mt-0.5",
+                              children: ["Drive ", storageStats.drive_photo_count, " • DB ", storageStats.base64_photo_count || 0]
+                            })
                           ]
                         }),
                         /*#__PURE__*/_jsxs("div", {

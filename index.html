@@ -2876,32 +2876,7 @@ function App() {
     }
   }, [currentAcademicYear, currentSemester]);
 
-  // ระบบตรวจจับ Real-time: ตรวจสอบทุก 60 วินาทีเฉพาะตอนเปิดหน้าจอ + ตรวจสอบทันทีเมื่อกลับมาที่หน้าต่าง Chrome / Focus
-  useEffect(() => {
-    const pollInterval = setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        fetchLatestOpenCentralActivities();
-      }
-    }, 60000);
-
-    const handleVisibility = () => {
-      if (document.visibilityState === 'visible') {
-        fetchLatestOpenCentralActivities();
-      }
-    };
-    const handleFocus = () => {
-      fetchLatestOpenCentralActivities();
-    };
-
-    document.addEventListener('visibilitychange', handleVisibility);
-    window.addEventListener('focus', handleFocus);
-
-    return () => {
-      clearInterval(pollInterval);
-      document.removeEventListener('visibilitychange', handleVisibility);
-      window.removeEventListener('focus', handleFocus);
-    };
-  }, [fetchLatestOpenCentralActivities]);
+  // ปิดการยิงเช็ก Supabase เบื้องหลังอัตโนมัติ (ประหยัด Egress เป็น 0 เมื่อเปิดค้างไว้ — ตรวจสอบสถานะสดตอนกดเปิดและตอนกดบันทึกแทน)
   const [allowOffHoursCheckin, setAllowOffHoursCheckin] = useState(false);
   const [isTimeRestrictionModalOpen, setIsTimeRestrictionModalOpen] = useState(false);
   const [currentCheckinTimeStatus, setCurrentCheckinTimeStatus] = useState(() =>
