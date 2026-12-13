@@ -2734,6 +2734,9 @@ function App() {
     } catch(e) { return []; }
   });
 
+  const clubSessionsConfigRef = useRef(clubSessionsConfig);
+  useEffect(() => { clubSessionsConfigRef.current = clubSessionsConfig; }, [clubSessionsConfig]);
+
   const fetchLatestClubSessions = useCallback(async () => {
     try {
       const activeY = String(currentAcademicYear || '2569');
@@ -2755,14 +2758,14 @@ function App() {
           else if (Array.isArray(parsed)) list = parsed;
         } catch(_) {}
       }
-      setClubSessionsConfig(list);
+      setClubSessionsConfig(prev => JSON.stringify(prev) === JSON.stringify(list) ? prev : list);
       localStorage.setItem(`club_sessions_${activeY}_${activeS}`, JSON.stringify(list));
       return list;
     } catch(err) {
       console.warn('fetchLatestClubSessions error:', err);
-      return clubSessionsConfig;
+      return clubSessionsConfigRef.current;
     }
-  }, [currentAcademicYear, currentSemester, clubSessionsConfig]);
+  }, [currentAcademicYear, currentSemester]);
 
   useEffect(() => {
     const handleClubEvent = (e) => {
@@ -2800,6 +2803,9 @@ function App() {
       window.removeEventListener('storage', handleStorage);
     };
   }, []);
+
+  const openCentralActivityIdsRef = useRef(openCentralActivityIds);
+  useEffect(() => { openCentralActivityIdsRef.current = openCentralActivityIds; }, [openCentralActivityIds]);
 
   // ฟังก์ชันดึงสถานะกิจกรรมกลางสดจากฐานข้อมูล Supabase แบบ Real-time ทันที
   const fetchLatestOpenCentralActivities = useCallback(async () => {
@@ -2854,9 +2860,9 @@ function App() {
       return finalIds;
     } catch (err) {
       console.warn('fetchLatestOpenCentralActivities error:', err);
-      return openCentralActivityIds;
+      return openCentralActivityIdsRef.current;
     }
-  }, [openCentralActivityIds, currentAcademicYear, currentSemester]);
+  }, [currentAcademicYear, currentSemester]);
 
   // ระบบตรวจจับ Real-time: ตรวจสอบทุก 60 วินาทีเฉพาะตอนเปิดหน้าจอ + ตรวจสอบทันทีเมื่อกลับมาที่หน้าต่าง Chrome / Focus
   useEffect(() => {
@@ -3174,8 +3180,8 @@ useEffect(() => {
         fetchAllRows(dbAssembly, 'attendances', '*').catch(() => []),
         fetchAllRows(dbAssembly, 'attendance_checkin_sessions', 'id, check_date, teacher_name, department, class_level, total_students, present_count, absent_count, leave_count, evidence_photo_url, academic_year, semester, notes, created_at, updated_at').catch(() => []),
         (shouldScopeToTeacher && targetDepts.length > 0)
-          ? fetchAllRows(dbAssembly, 'daily_attendance', '*', q => q.in('department', targetDepts)).catch(() => [])
-          : fetchAllRows(dbAssembly, 'daily_attendance', '*').catch(() => [])
+          ? fetchAllRows(dbAssembly, 'daily_attendance', 'id, check_date, student_id, student_name, department, class_level, teacher_name, status, academic_year, semester', q => q.in('department', targetDepts)).catch(() => [])
+          : fetchAllRows(dbAssembly, 'daily_attendance', 'id, check_date, student_id, student_name, department, class_level, teacher_name, status, academic_year, semester').catch(() => [])
       ]);
       const rulesData = rulesRes?.data;
       if (rulesData && rulesData.length > 0) setRules(rulesData);
@@ -3997,11 +4003,13 @@ useEffect(() => {
 
   const reloadData = useCallback(() => {
     setIsLoading(true);
-    if (systemMode === 'assembly') fetchAssemblyData();
-    else if (systemMode === 'activities') fetchActivitiesData();
-    else fetchAssemblyData();
     fetchTeachers();
-    fetchSessions();
+    if (systemMode === 'activities') {
+      fetchActivitiesData();
+      fetchSessions();
+    } else {
+      fetchAssemblyData();
+    }
   }, [systemMode, fetchAssemblyData, fetchActivitiesData, fetchTeachers, fetchSessions]);
 
   useEffect(() => {
