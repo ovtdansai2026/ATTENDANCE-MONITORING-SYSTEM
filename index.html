@@ -721,6 +721,18 @@ function formatThaiDateFull(dateStr) {
   return `${dayName ? 'วัน' + dayName + 'ที่ ' : ''}${d} ${mNames[m - 1] || ''} ${y + 543}`;
 }
 
+function formatThaiDateShort(dateStr) {
+  if (!dateStr) return '';
+  const parts = String(dateStr).split('-');
+  if (parts.length < 3) return dateStr;
+  const y = parseInt(parts[0], 10);
+  const m = parseInt(parts[1], 10);
+  const d = parseInt(parts[2], 10);
+  const mNames = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  const shortYear = String(y + 543).slice(-2);
+  return `${d} ${mNames[m - 1] || ''} ${shortYear}`;
+}
+
 // Dynamic School Days Calculator (ข้ามเสาร์-อาทิตย์, หักวันหยุดพิเศษ, รวมวันเรียนชดเชย)
 function calculateSchoolDaysStats(startDateStr, endDateStr, specialHolidays = [], compensatoryDays = []) {
   if (!startDateStr) {
@@ -6560,6 +6572,8 @@ useEffect(() => {
         teacherPhotosMap: teacherPhotosMap,
         studentPhotosMap: studentPhotosMap,
         studentCodesMap: studentCodesMap,
+        dailyAttendance: displayDailyAttendance,
+        termSchedule: termSchedules[`${currentAcademicYear}_${currentSemester}`] || null,
         isAdminLoggedIn: isAdminLoggedIn,
         academicYear: currentAcademicYear,
         semester: currentSemester,
@@ -8372,6 +8386,8 @@ function StudentDetailModal({
   teacherPhotosMap = {},
   studentPhotosMap = {},
   studentCodesMap = {},
+  dailyAttendance = [],
+  termSchedule = null,
   isAdminLoggedIn,
   academicYear,
   semester,
@@ -8383,6 +8399,56 @@ function StudentDetailModal({
   if (!student) return null;
 
   const [previewTeacherPhoto, setPreviewTeacherPhoto] = useState(false);
+  const [showAssemblyDates, setShowAssemblyDates] = useState(false);
+
+  // ประวัติการมา/ขาด/ลา เข้าแถวหน้าเสาธงรายวันของนักเรียนคนนี้ (ดึงจาก dailyAttendance ที่โหลดมาแล้ว ไม่ยิง API เพิ่ม)
+  const assemblyDateHistory = useMemo(() => {
+    const empty = { presentDates: [], absentDates: [], leaveDates: [], totalChecked: 0 };
+    if (!student || !Array.isArray(dailyAttendance) || dailyAttendance.length === 0) return empty;
+    const sId = String(student.id || '').trim();
+    const sCode = String(student.student_id || '').trim();
+    const sName = String(student.name || student.student_name || '').trim();
+    const sNameNorm = sName.replace(/\s+/g, ' ');
+    const dateStatusMap = new Map();
+    const priority = { present: 3, leave: 2, absent: 1 };
+
+    dailyAttendance.forEach(r => {
+      if (!r || !r.check_date) return;
+      const inTerm = (termSchedule?.startDate && termSchedule?.endDate)
+        ? (r.check_date >= termSchedule.startDate && r.check_date <= termSchedule.endDate)
+        : (String(r.academic_year || academicYear) === String(academicYear) &&
+           String(r.semester || semester) === String(semester));
+      if (!inTerm) return;
+
+      const rId = String(r.student_id || '').trim();
+      const rName = String(r.student_name || '').trim();
+      const rNameNorm = rName.replace(/\s+/g, ' ');
+      const match = (sId && rId === sId) ||
+                    (sCode && rId === sCode) ||
+                    (sName && rName === sName) ||
+                    (sNameNorm && rNameNorm === sNameNorm);
+      if (!match) return;
+
+      const status = r.status || 'absent';
+      const prevStatus = dateStatusMap.get(r.check_date);
+      if (!prevStatus || (priority[status] || 0) > (priority[prevStatus] || 0)) {
+        dateStatusMap.set(r.check_date, status);
+      }
+    });
+
+    const presentDates = [];
+    const absentDates = [];
+    const leaveDates = [];
+    Array.from(dateStatusMap.entries())
+      .sort((a, b) => b[0].localeCompare(a[0]))
+      .forEach(([dt, st]) => {
+        if (st === 'present') presentDates.push(dt);
+        else if (st === 'leave') leaveDates.push(dt);
+        else absentDates.push(dt);
+      });
+
+    return { presentDates, absentDates, leaveDates, totalChecked: dateStatusMap.size };
+  }, [student, dailyAttendance, termSchedule, academicYear, semester]);
 
   // ค้นหาครูที่ปรึกษาของนักเรียนคนนี้ โดยจับคู่เจาะจงระดับชั้นและแผนกเท่านั้น ไม่จับคู่มั่ว
   const matchedAdvisor = useMemo(() => {
@@ -8594,38 +8660,114 @@ function StudentDetailModal({
                       }),
                       /* Quick action buttons for Assembly remediation */
                       /*#__PURE__*/_jsxs("div", {
-                        className: "flex items-center justify-end gap-1.5 pt-1",
+                        className: "flex flex-wrap items-center justify-between gap-1.5 pt-1",
                         children: [
-                          isRisk && isAdminLoggedIn && /*#__PURE__*/_jsxs("button", {
+                          /*#__PURE__*/_jsxs("button", {
                             type: "button",
-                            onClick: () => {
-                              onClose();
-                              if (onOpenRemediation) onOpenRemediation({
-                                id: student.id,
-                                name: student.name,
-                                dept: student.dept,
-                                level: student.level,
-                                present: student.present,
-                                total: student.total,
-                                currentPct: student.percent,
-                                needed: Math.max(1, Math.ceil((student.total || 65) * 0.8) - student.present),
-                                rawPresent: student.rawPresent,
-                                rawTotal: student.rawTotal
-                              });
-                            },
-                            className: "px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-bold cursor-pointer transition-colors shadow-2xs flex items-center gap-1",
-                            children: [/*#__PURE__*/_jsx(Icon.Bolt, { className: "w-3 h-3 text-amber-600" }), "แก้ 80%"]
+                            onClick: () => setShowAssemblyDates(prev => !prev),
+                            className: "px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-semibold cursor-pointer transition-colors shadow-2xs flex items-center gap-1",
+                            children: [
+                              /*#__PURE__*/_jsx(Icon.Calendar, { className: "w-3 h-3 text-indigo-600" }),
+                              showAssemblyDates
+                                ? "ซ่อนประวัติรายวัน ▲"
+                                : `ดูประวัติมา/ขาดรายวัน (${assemblyDateHistory.totalChecked} วัน) ▼`
+                            ]
                           }),
-                          /*#__PURE__*/_jsx("button", {
-                            type: "button",
-                            onClick: () => {
-                              onClose();
-                              if (onOpenResolution) onOpenResolution(student);
-                            },
-                            className: `px-2.5 py-1 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${isRisk ? 'bg-white hover:bg-rose-50 text-rose-700 border-rose-300' : 'bg-white hover:bg-emerald-50 text-emerald-700 border-emerald-300'}`,
-                            children: isRisk ? "ดูวิธีแก้กิจกรรม" : "ดูรายละเอียดแถว"
+                          /*#__PURE__*/_jsxs("div", {
+                            className: "flex items-center gap-1.5 ml-auto",
+                            children: [
+                              isRisk && isAdminLoggedIn && /*#__PURE__*/_jsxs("button", {
+                                type: "button",
+                                onClick: () => {
+                                  onClose();
+                                  if (onOpenRemediation) onOpenRemediation({
+                                    id: student.id,
+                                    name: student.name,
+                                    dept: student.dept,
+                                    level: student.level,
+                                    present: student.present,
+                                    total: student.total,
+                                    currentPct: student.percent,
+                                    needed: Math.max(1, Math.ceil((student.total || 65) * 0.8) - student.present),
+                                    rawPresent: student.rawPresent,
+                                    rawTotal: student.rawTotal
+                                  });
+                                },
+                                className: "px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-bold cursor-pointer transition-colors shadow-2xs flex items-center gap-1",
+                                children: [/*#__PURE__*/_jsx(Icon.Bolt, { className: "w-3 h-3 text-amber-600" }), "แก้ 80%"]
+                              }),
+                              /*#__PURE__*/_jsx("button", {
+                                type: "button",
+                                onClick: () => {
+                                  onClose();
+                                  if (onOpenResolution) onOpenResolution(student);
+                                },
+                                className: `px-2.5 py-1 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${isRisk ? 'bg-white hover:bg-rose-50 text-rose-700 border-rose-300' : 'bg-white hover:bg-emerald-50 text-emerald-700 border-emerald-300'}`,
+                                children: isRisk ? "ดูวิธีแก้กิจกรรม" : "ดูรายละเอียดแถว"
+                              })
+                            ]
                           })
                         ]
+                      }),
+
+                      /* Expandable Assembly Daily History (Present / Absent / Leave dates) */
+                      showAssemblyDates && /*#__PURE__*/_jsx("div", {
+                        className: "mt-2 p-2.5 rounded-xl bg-white/95 border border-slate-200 space-y-2 text-xs",
+                        children: assemblyDateHistory.totalChecked === 0 ? /*#__PURE__*/_jsx("div", {
+                          className: "text-slate-400 text-center py-2",
+                          children: "ยังไม่มีบันทึกการเช็คชื่อรายวันในภาคเรียนนี้"
+                        }) : /*#__PURE__*/_jsxs(_Fragment, {
+                          children: [
+                            assemblyDateHistory.absentDates.length > 0 && /*#__PURE__*/_jsxs("div", {
+                              className: "space-y-1",
+                              children: [
+                                /*#__PURE__*/_jsxs("div", {
+                                  className: "font-bold text-rose-700 text-[11px]",
+                                  children: [`❌ วันที่ขาดเข้าแถว (${assemblyDateHistory.absentDates.length} วัน):`]
+                                }),
+                                /*#__PURE__*/_jsx("div", {
+                                  className: "flex flex-wrap gap-1",
+                                  children: assemblyDateHistory.absentDates.map(dt => /*#__PURE__*/_jsx("span", {
+                                    className: "px-2 py-0.5 rounded-md bg-rose-50 text-rose-800 border border-rose-200 text-[11px] font-medium",
+                                    children: formatThaiDateShort(dt)
+                                  }, dt))
+                                })
+                              ]
+                            }),
+                            assemblyDateHistory.leaveDates.length > 0 && /*#__PURE__*/_jsxs("div", {
+                              className: "space-y-1",
+                              children: [
+                                /*#__PURE__*/_jsxs("div", {
+                                  className: "font-bold text-amber-700 text-[11px]",
+                                  children: [`📝 วันที่ลา (${assemblyDateHistory.leaveDates.length} วัน):`]
+                                }),
+                                /*#__PURE__*/_jsx("div", {
+                                  className: "flex flex-wrap gap-1",
+                                  children: assemblyDateHistory.leaveDates.map(dt => /*#__PURE__*/_jsx("span", {
+                                    className: "px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-medium",
+                                    children: formatThaiDateShort(dt)
+                                  }, dt))
+                                })
+                              ]
+                            }),
+                            assemblyDateHistory.presentDates.length > 0 && /*#__PURE__*/_jsxs("div", {
+                              className: "space-y-1",
+                              children: [
+                                /*#__PURE__*/_jsxs("div", {
+                                  className: "font-bold text-emerald-700 text-[11px]",
+                                  children: [`✅ วันที่มาเข้าแถว (${assemblyDateHistory.presentDates.length} วัน):`]
+                                }),
+                                /*#__PURE__*/_jsx("div", {
+                                  className: "flex flex-wrap gap-1 max-h-28 overflow-y-auto pr-0.5",
+                                  children: assemblyDateHistory.presentDates.map(dt => /*#__PURE__*/_jsx("span", {
+                                    className: "px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-medium",
+                                    children: formatThaiDateShort(dt)
+                                  }, dt))
+                                })
+                              ]
+                            })
+                          ]
+                        })
                       })
                     ]
                   }),
