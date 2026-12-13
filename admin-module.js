@@ -2757,7 +2757,7 @@ function AdminSandboxTab({
       const PIN_112233_HASH = 'e0bc60c82713f64ef8a57c0c40d02ce24fd0141d5cc3086259c19b1e62a62bea';
       const testTeachersData = [
         { name: 'admin', department: 'แผนกทดสอบระบบ', class_level: 'ปวช.1', pin_hash: PIN_112233_HASH, phone: '000-000-0000', academic_year: '2569', semester: '2' },
-        { name: 'admin', department: 'แผนกทดสอบระบบ', class_level: 'ปวช.2', pin_hash: PIN_112233_HASH, phone: '000-000-0000', academic_year: '2569', semester: '2' }
+        { name: 'ครูทดสอบ 2', department: 'แผนกทดสอบระบบ', class_level: 'ปวช.2', pin_hash: PIN_112233_HASH, phone: '000-000-0000', academic_year: '2569', semester: '2' }
       ];
       const testStudentsData = [
         { id: 99101, student_name: 'นายทดสอบ หนึ่ง (ปวช.1)', pure_level: 'ปวช.1', department: 'แผนกทดสอบระบบ', academic_year: '2569', semester: '2', present_days: 0, total_days: 0, percent: 100, status: 'PASS' },
@@ -2772,16 +2772,17 @@ function AdminSandboxTab({
         { id: 99205, student_name: 'นางสาวทดสอบ สิบ (ปวช.2)', pure_level: 'ปวช.2', department: 'แผนกทดสอบระบบ', academic_year: '2569', semester: '2', present_days: 0, total_days: 0, percent: 100, status: 'PASS' }
       ];
 
-      const { data: existingTeachers } = await dbAssembly.from('teachers').select('id, name, department').eq('department', 'แผนกทดสอบระบบ');
+      const { data: existingTeachers } = await dbAssembly.from('teachers').select('id, name, department, class_level').eq('department', 'แผนกทดสอบระบบ');
       if (!existingTeachers || existingTeachers.length === 0) {
         await dbAssembly.from('teachers').insert(testTeachersData);
       } else {
-        await dbAssembly.from('teachers').update({ name: 'admin', pin_hash: PIN_112233_HASH }).eq('department', 'แผนกทดสอบระบบ');
+        await dbAssembly.from('teachers').update({ name: 'admin', pin_hash: PIN_112233_HASH }).eq('department', 'แผนกทดสอบระบบ').eq('class_level', 'ปวช.1');
+        await dbAssembly.from('teachers').update({ name: 'ครูทดสอบ 2', pin_hash: PIN_112233_HASH }).eq('department', 'แผนกทดสอบระบบ').eq('class_level', 'ปวช.2');
       }
 
       await dbAssembly.from('attendance_summary').upsert(testStudentsData, { onConflict: 'id' });
 
-      alert('✨ ตรวจสอบและซ่อมแซมข้อมูลทดสอบสำเร็จ!\n• บัญชีทดสอบ: admin\n• PIN 6 หลัก: 112233\n• นักเรียนทดสอบ: 10 คน (ปวช.1 และ ปวช.2)');
+      alert('✨ ตรวจสอบและซ่อมแซมข้อมูลทดสอบสำเร็จ!\n• บัญชีทดสอบ 1: admin (ปวช.1) | PIN: 112233\n• บัญชีทดสอบ 2: ครูทดสอบ 2 (ปวช.2) | PIN: 112233\n• นักเรียนทดสอบ: 10 คน (ใช้ทดสอบเช็คแทนในแผนกเดียวกันได้ทันที)');
       await fetchSandboxStats();
       if (onUpdateTeachers) onUpdateTeachers();
       if (onUpdateStudents) onUpdateStudents();
