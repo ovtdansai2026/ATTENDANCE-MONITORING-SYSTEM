@@ -3844,7 +3844,7 @@ function dailyAutoBackupTrigger() {
         dbAssembly.from('daily_attendance').select('*').eq('check_date', todayStr).then(r => r.data || []),
         dbAssembly.from('attendance_checkin_sessions').select('*').eq('check_date', todayStr).then(r => r.data || []),
         dbAssembly.from('activities').select('*').then(r => r.data || []),
-        dbAssembly.from('attendances').select('*').then(r => r.data || [])
+        fetchAllRows(dbAssembly, 'attendances', '*').catch(() => [])
       ]);
       const emailArr = driveBackupEmails.split(',').map(e => e.trim()).filter(Boolean);
       const payload = {
@@ -3935,7 +3935,7 @@ function dailyAutoBackupTrigger() {
           dbAssembly.from('daily_attendance').select('*').eq('check_date', d).then(r => r.data || []),
           dbAssembly.from('attendance_checkin_sessions').select('*').eq('check_date', d).then(r => r.data || []),
           dbAssembly.from('activities').select('*').then(r => r.data || []),
-          dbAssembly.from('attendances').select('*').then(r => r.data || [])
+          fetchAllRows(dbAssembly, 'attendances', '*').catch(() => [])
         ]);
 
         const payload = {
@@ -3989,7 +3989,7 @@ function dailyAutoBackupTrigger() {
           dbAssembly.from('daily_attendance').select('*').eq('check_date', todayStr).then(r => r.data || []),
           dbAssembly.from('attendance_checkin_sessions').select('*').eq('check_date', todayStr).then(r => r.data || []),
           dbAssembly.from('activities').select('*').then(r => r.data || []),
-          dbAssembly.from('attendances').select('*').then(r => r.data || [])
+          fetchAllRows(dbAssembly, 'attendances', '*').catch(() => [])
         ]);
         if (dailyRes.length === 0 && sessionsRes.length === 0) return;
         const emailArr = driveBackupEmails.split(',').map(e => e.trim()).filter(Boolean);
@@ -4942,10 +4942,7 @@ function dailyAutoBackupTrigger() {
     setIsPromoting(true);
     setPromoteSummary(null);
     try {
-      const { data: allStudents, error: fetchErr } = await dbAssembly
-        .from('attendance_summary')
-        .select('*');
-      if (fetchErr) throw fetchErr;
+      const allStudents = await fetchAllRows(dbAssembly, 'attendance_summary', '*');
 
       if (!allStudents || allStudents.length === 0) {
         alert('ยังไม่พบรายชื่อนักเรียนในระบบ');

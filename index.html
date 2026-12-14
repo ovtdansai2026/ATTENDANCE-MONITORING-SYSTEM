@@ -11819,10 +11819,16 @@ function TeacherCheckinModal({
                 dbAssembly,
                 'daily_attendance',
                 'student_id, student_name, check_date, status, department, class_level',
-                q => q.eq('academic_year', academicYear || '2569')
-                  .eq('semester', semester || '2')
-                  .in('department', depts)
-                  .eq('class_level', rm.class_level)
+                q => {
+                  let query = q.in('department', depts).eq('class_level', rm.class_level);
+                  if (termStartDate) {
+                    query = query.gte('check_date', termStartDate);
+                    if (termEndDate) query = query.lte('check_date', termEndDate);
+                  } else {
+                    query = query.eq('academic_year', academicYear || '2569').eq('semester', semester || '2');
+                  }
+                  return query;
+                }
               ).catch(() => []);
             }))
           ]);
@@ -12544,13 +12550,17 @@ function TeacherCheckinModal({
       );
 
       const absentList = roomStudents.filter(s => attendanceMap[s.student_id] === 'absent').map(s => {
-        // 1. Calculate past present days directly from real daily_attendance history
+        // 1. Calculate past present days directly from real daily_attendance history (deduplicated by check_date)
         const cleanSName = (s.name || '').replace(/\s+/g, '');
-        const pastPresentCount = (roomAttendanceHistory || []).filter(h => {
+        const pastPresentDatesSet = new Set();
+        (roomAttendanceHistory || []).forEach(h => {
           const idMatch = (h.student_id && s.student_id && String(h.student_id) === String(s.student_id));
           const nameMatch = (h.student_name && cleanSName && h.student_name.replace(/\s+/g, '') === cleanSName);
-          return (idMatch || nameMatch) && (!startD || h.check_date >= startD) && h.check_date < checkDate && h.status === 'present';
-        }).length;
+          if ((idMatch || nameMatch) && (!startD || h.check_date >= startD) && h.check_date < checkDate && h.status === 'present' && h.check_date) {
+            pastPresentDatesSet.add(h.check_date);
+          }
+        });
+        const pastPresentCount = pastPresentDatesSet.size;
 
         // 2. Fallback to masterStudents if history table was empty
         let curPresent = pastPresentCount;
@@ -12599,6 +12609,9 @@ function TeacherCheckinModal({
         photoUrl: finalPhotoUrl || '',
         roomPhotos: (teacherRooms.length > 1) ? { ...roomPhotos } : null,
         checkinMode,
+        activityLabel: checkinMode === 'club'
+          ? ((clubActivityTitle || '').trim() || `กิจกรรมชมรม ครั้งที่ ${Number(clubSessionNo) || 1}`)
+          : (checkinMode === 'central' ? (selectedCentralActivity?.name || selectedCentralActivity?.activity_name || 'กิจกรรมกลาง') : null),
         absentList,
         isCombined: (isAllRoomsCombined && teacherRooms.length > 1),
         teacherRooms: isAllRoomsCombined ? teacherRooms : [selectedTeacher]
@@ -13245,7 +13258,6 @@ function TeacherCheckinModal({
                                 return;
                               }
                               setCheckDate(newDate);
-                              loadRoomStudents(selectedTeacher, newDate);
                             }
                           },
                           className: `border rounded-lg px-2.5 py-1 text-xs font-bold focus:outline-none ${
@@ -13761,33 +13773,45 @@ function TeacherCheckinModal({
                       className: "w-20 sm:w-24 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs sm:text-sm cursor-pointer transition-colors",
                       children: "ปิด"
                     }),
-                    /* Primary Save Button */
-                    /*#__PURE__*/_jsx("button", {
-                      type: "button",
-                      onClick: !photoDataUrl ? () => { if (fileInputRef.current) fileInputRef.current.click(); } : handleSaveDailyAttendance,
-                      disabled: isSaving || (checkinMode === 'central' && !isAdminLoggedIn && (!availableCentralActivities || availableCentralActivities.length === 0)) || (checkinMode === 'club' && !isAdminLoggedIn && (!availableClubSessions || availableClubSessions.length === 0)),
-                      className: `flex-1 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all active:scale-[0.99] ${
-                        isSaving || (checkinMode === 'central' && !isAdminLoggedIn && (!availableCentralActivities || availableCentralActivities.length === 0)) || (checkinMode === 'club' && !isAdminLoggedIn && (!availableClubSessions || availableClubSessions.length === 0))
-                          ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                          : !photoDataUrl
-                          ? 'bg-slate-900 hover:bg-slate-800 text-white cursor-pointer shadow-sm'
-                          : 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer shadow-sm shadow-emerald-600/20'
-                      }`,
-                      title: (checkinMode === 'central' && !isAdminLoggedIn && (!availableCentralActivities || availableCentralActivities.length === 0))
-                        ? 'กิจกรรมกลางยังไม่เปิดให้เช็คชื่อ'
-                        : (!photoDataUrl ? 'กดเพื่อถ่ายรูปหลักฐานก่อนบันทึก' : 'กดเพื่อบันทึกข้อมูลเข้าสู่ระบบ'),
-                      children: isSaving
-                        ? [/*#__PURE__*/_jsx(Icon.Spin, { className: "w-4 h-4 inline mr-1" }), 'กำลังบันทึก...']
-                        : (checkinMode === 'central' && !isAdminLoggedIn && (!availableCentralActivities || availableCentralActivities.length === 0))
-                        ? [/*#__PURE__*/_jsx(Icon.Lock, { className: "w-4 h-4 inline mr-1 text-slate-400" }), 'กิจกรรมกลางปิดอยู่']
-                        : !photoDataUrl
-                        ? [/*#__PURE__*/_jsx(Icon.Camera, { className: "w-4 h-4 inline mr-1 text-white" }), 'ถ่ายรูปหลักฐานก่อนบันทึก']
-                        : checkinMode === 'central'
-                        ? [/*#__PURE__*/_jsx(Icon.Save, { className: "w-4 h-4 inline mr-1" }), `บันทึกกิจกรรมกลาง (มา ${presentTotal} | ขาด ${absentTotal})`]
-                        : checkinMode === 'club'
-                        ? [/*#__PURE__*/_jsx(Icon.Save, { className: "w-4 h-4 inline mr-1" }), `บันทึกชมรม (มา ${presentTotal} | ขาด ${absentTotal})`]
-                        : [/*#__PURE__*/_jsx(Icon.Save, { className: "w-4 h-4 inline mr-1" }), `บันทึกการเข้าแถว (มา ${presentTotal} | ขาด ${absentTotal})`]
-                    })
+                    /* Primary Save Button (Multi-room photo aware) */
+                    (() => {
+                      const missingPhotoRooms = teacherRooms.length > 1
+                        ? teacherRooms.filter(rm => !roomPhotos[rm.class_level])
+                        : ((photoDataUrl || roomPhotos[selectedTeacher?.class_level]) ? [] : [selectedTeacher].filter(Boolean));
+                      const hasAllPhotos = missingPhotoRooms.length === 0;
+                      const nextMissingRoom = missingPhotoRooms[0];
+                      const isLockedMode = (checkinMode === 'central' && !isAdminLoggedIn && (!availableCentralActivities || availableCentralActivities.length === 0)) ||
+                        (checkinMode === 'club' && !isAdminLoggedIn && (!availableClubSessions || availableClubSessions.length === 0));
+                      return /*#__PURE__*/_jsx("button", {
+                        type: "button",
+                        onClick: !hasAllPhotos ? () => {
+                          setCapturingTargetRoom(nextMissingRoom?.class_level || selectedTeacher?.class_level || null);
+                          if (fileInputRef.current) fileInputRef.current.click();
+                        } : handleSaveDailyAttendance,
+                        disabled: isSaving || isLockedMode,
+                        className: `flex-1 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all active:scale-[0.99] ${
+                          isSaving || isLockedMode
+                            ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                            : !hasAllPhotos
+                            ? 'bg-slate-900 hover:bg-slate-800 text-white cursor-pointer shadow-sm'
+                            : 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer shadow-sm shadow-emerald-600/20'
+                        }`,
+                        title: isLockedMode
+                          ? 'กิจกรรมยังไม่เปิดให้เช็คชื่อ'
+                          : (!hasAllPhotos ? 'กดเพื่อถ่ายรูปหลักฐานก่อนบันทึก' : 'กดเพื่อบันทึกข้อมูลเข้าสู่ระบบ'),
+                        children: isSaving
+                          ? [/*#__PURE__*/_jsx(Icon.Spin, { className: "w-4 h-4 inline mr-1" }), 'กำลังบันทึก...']
+                          : isLockedMode
+                          ? [/*#__PURE__*/_jsx(Icon.Lock, { className: "w-4 h-4 inline mr-1 text-slate-400" }), checkinMode === 'central' ? 'กิจกรรมกลางปิดอยู่' : 'กิจกรรมชมรมปิดอยู่']
+                          : !hasAllPhotos
+                          ? [/*#__PURE__*/_jsx(Icon.Camera, { className: "w-4 h-4 inline mr-1 text-white" }), teacherRooms.length > 1 && nextMissingRoom ? `ถ่ายรูปหลักฐาน ${nextMissingRoom.class_level} ก่อนบันทึก` : 'ถ่ายรูปหลักฐานก่อนบันทึก']
+                          : checkinMode === 'central'
+                          ? [/*#__PURE__*/_jsx(Icon.Save, { className: "w-4 h-4 inline mr-1" }), `บันทึกกิจกรรมกลาง (มา ${presentTotal} | ขาด ${absentTotal})`]
+                          : checkinMode === 'club'
+                          ? [/*#__PURE__*/_jsx(Icon.Save, { className: "w-4 h-4 inline mr-1" }), `บันทึกชมรม (มา ${presentTotal} | ขาด ${absentTotal})`]
+                          : [/*#__PURE__*/_jsx(Icon.Save, { className: "w-4 h-4 inline mr-1" }), `บันทึกการเข้าแถว (มา ${presentTotal} | ขาด ${absentTotal})`]
+                      });
+                    })()
                   ]
                 })
               ]
@@ -13926,7 +13950,21 @@ function TeacherCheckinModal({
                           const absent = sum.absentCount || 0;
                           const pct = total > 0 ? Math.round((present / total) * 100) : 0;
 
-                          let text = '🚩 รายงานการเข้าแถวหน้าเสาธง\n' +
+                          const isClubMode = sum.checkinMode === 'club';
+                          const isCentralMode = sum.checkinMode === 'central';
+                          const reportHeader = isClubMode
+                            ? `🏆 รายงาน${sum.activityLabel || 'กิจกรรมชมรมวิชาชีพ'}`
+                            : (isCentralMode ? `🎓 รายงานกิจกรรมกลาง: ${sum.activityLabel || 'กิจกรรมกลาง'}` : '🚩 รายงานการเข้าแถวหน้าเสาธง');
+                          const reportFooter = isClubMode
+                            ? '📍 บันทึกข้อมูลและแนบภาพถ่ายกิจกรรมชมรมเรียบร้อย'
+                            : (isCentralMode ? '📍 บันทึกข้อมูลและแนบภาพถ่ายกิจกรรมกลางเรียบร้อย' : '📍 บันทึกข้อมูลและแนบภาพถ่ายหน้าเสาธงเรียบร้อย');
+                          const perfectMsg = isClubMode
+                            ? '🎉 วันนี้เข้าร่วมกิจกรรมชมรมครบ 100% (ไม่มีคนขาด)\n'
+                            : (isCentralMode
+                              ? '🎉 วันนี้เข้าร่วมกิจกรรมกลางครบ 100% (ไม่มีคนขาด)\n'
+                              : (sum.isCombined ? '🎉 วันนี้ทุกห้องมาเข้าแถวครบ 100% (ไม่มีคนขาด)\n' : '🎉 วันนี้มาเข้าแถวครบทุกคน 100% (ไม่มีคนขาด)\n'));
+
+                          let text = `${reportHeader}\n` +
                             'วิทยาลัยการอาชีพด่านซ้าย\n' +
                             `🗓️ วันที่: ${dateFormatted}\n` +
                             `🏫 ${sum.classLevel || ''} ${sum.department || ''}\n` +
@@ -13937,13 +13975,11 @@ function TeacherCheckinModal({
                             `• มา: ${present} คน (${pct}%)\n` +
                             `• ขาด: ${absent} คน\n` +
                             '━━━━━━━━━━━━━━━━━━\n' +
-                            '📋 รายชื่อนักเรียนที่ขาดวันนี้:\n';
+                            `📋 รายชื่อนักเรียนที่ไม่ได้เข้าร่วม:\n`;
 
                           const absList = sum.absentList || [];
                           if (absList.length === 0) {
-                            text += sum.isCombined
-                              ? '🎉 วันนี้ทุกห้องมาเข้าแถวครบ 100% (ไม่มีคนขาด)\n'
-                              : '🎉 วันนี้มาเข้าแถวครบทุกคน 100% (ไม่มีคนขาด)\n';
+                            text += perfectMsg;
                           } else if (sum.isCombined && sum.teacherRooms && sum.teacherRooms.length > 1) {
                             sum.teacherRooms.forEach(rm => {
                               const roomLabel = `ชั้น ${rm.class_level || ''} ${typeof formatDeptDisplay === 'function' ? formatDeptDisplay(rm.department) : (rm.department || '')}`;
@@ -13963,20 +13999,27 @@ function TeacherCheckinModal({
                                 text += '  🎉 วันนี้มาครบ 100%\n';
                               } else {
                                 rmAbs.forEach((st, idx) => {
-                                  const statStr = `มา ${st.present || 0}/${st.total || 1} วัน${st.isRisk ? ' • ⚠️ เสี่ยง' : ''}`;
-                                  text += `  ${idx + 1}. ${st.name || 'นักเรียน'}\n     └ ${statStr}\n`;
+                                  if (isClubMode || isCentralMode) {
+                                    text += `  ${idx + 1}. ${st.name || 'นักเรียน'}\n`;
+                                  } else {
+                                    const statStr = `มา ${st.present || 0}/${st.total || 1} วัน${st.isRisk ? ' • ⚠️ เสี่ยง' : ''}`;
+                                    text += `  ${idx + 1}. ${st.name || 'นักเรียน'}\n     └ ${statStr}\n`;
+                                  }
                                 });
                               }
                             });
                           } else {
                             absList.forEach((st, idx) => {
-                              const statStr = `มา ${st.present || 0}/${st.total || 1} วัน${st.isRisk ? ' • ⚠️ เสี่ยง' : ''}`;
-                              text += `  ${idx + 1}. ${st.name || 'นักเรียน'}\n     └ ${statStr}\n`;
+                              if (isClubMode || isCentralMode) {
+                                text += `  ${idx + 1}. ${st.name || 'นักเรียน'}\n`;
+                              } else {
+                                const statStr = `มา ${st.present || 0}/${st.total || 1} วัน${st.isRisk ? ' • ⚠️ เสี่ยง' : ''}`;
+                                text += `  ${idx + 1}. ${st.name || 'นักเรียน'}\n     └ ${statStr}\n`;
+                              }
                             });
                           }
 
-                          text += '━━━━━━━━━━━━━━━━━━\n' +
-                            '📍 บันทึกข้อมูลและแนบภาพถ่ายหน้าเสาธงเรียบร้อย';
+                          text += `━━━━━━━━━━━━━━━━━━\n${reportFooter}`;
                           return text;
                         } catch (err) {
                           console.error('buildLineOpenChatReport error:', err);
