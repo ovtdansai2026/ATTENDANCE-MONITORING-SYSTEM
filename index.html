@@ -13154,27 +13154,51 @@ function TeacherCheckinModal({
                   ]
                 }),
 
-                // Quick Same-Department Substitute Switcher (Compact — visible whenever logged in as a teacher)
+                // Quick Same-Department Substitute Switcher (Clear & Noticeable — visible whenever logged in as a teacher)
                 loggedInTeacher && sameDeptOtherGroups.length > 0 && /*#__PURE__*/_jsxs("div", {
-                  className: "space-y-1.5",
+                  className: "space-y-2",
                   children: [
                     /*#__PURE__*/_jsxs("button", {
                       type: "button",
                       onClick: () => setShowSubstitutePicker(prev => !prev),
-                      className: "w-full px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-violet-50 text-slate-700 hover:text-violet-800 border border-slate-200 hover:border-violet-200 text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer transition-colors",
+                      className: "w-full px-3 py-2 rounded-xl bg-violet-50 hover:bg-violet-100/90 text-violet-950 border border-violet-300 text-xs font-bold flex items-center justify-between gap-2 cursor-pointer transition-all shadow-2xs active:scale-[0.99]",
                       children: [
-                        /*#__PURE__*/_jsx("span", { className: "truncate", children: `🤝 เช็คแทนห้องอื่นในแผนก${formatDeptDisplay(loggedInTeacher.department)} (${sameDeptOtherGroups.length} ครู)` }),
-                        /*#__PURE__*/_jsx("span", { className: "text-[10px] text-slate-400", children: showSubstitutePicker ? "▲" : "▼" })
+                        /*#__PURE__*/_jsxs("div", {
+                          className: "flex items-center gap-2 min-w-0",
+                          children: [
+                            /*#__PURE__*/_jsx("span", {
+                              className: "w-6 h-6 rounded-lg bg-violet-600 text-white flex items-center justify-center text-xs flex-shrink-0 shadow-2xs",
+                              children: "🤝"
+                            }),
+                            /*#__PURE__*/_jsxs("div", {
+                              className: "text-left min-w-0 leading-tight",
+                              children: [
+                                /*#__PURE__*/_jsx("div", {
+                                  className: "font-extrabold text-violet-950 truncate",
+                                  children: `เช็คแทนเพื่อนครูในแผนก (${sameDeptOtherGroups.length} ห้อง/ครู)`
+                                }),
+                                /*#__PURE__*/_jsx("div", {
+                                  className: "text-[10px] font-medium text-violet-700 truncate",
+                                  children: "สลับเช็คแทนได้ทันที ไม่ต้องขอ PIN"
+                                })
+                              ]
+                            })
+                          ]
+                        }),
+                        /*#__PURE__*/_jsxs("span", {
+                          className: "px-2.5 py-1 rounded-lg bg-violet-600 text-white text-[11px] font-bold flex-shrink-0 flex items-center gap-1 shadow-2xs",
+                          children: [showSubstitutePicker ? "ซ่อน" : "เลือกห้อง", showSubstitutePicker ? "▲" : "▾"]
+                        })
                       ]
                     }),
                     showSubstitutePicker && /*#__PURE__*/_jsxs("div", {
-                      className: "flex flex-wrap gap-1.5 pt-0.5",
+                      className: "p-2.5 rounded-xl bg-violet-50/50 border border-violet-200 flex flex-wrap gap-1.5",
                       children: [
                         isSubstituteMode && /*#__PURE__*/_jsx("button", {
                           type: "button",
                           onClick: handleReturnToOwnRoom,
-                          className: "px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold cursor-pointer transition-colors",
-                          children: `🏠 ห้องของฉัน (${loggedInTeacher.class_level})`
+                          className: "px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer transition-colors shadow-2xs",
+                          children: `🏠 กลับห้องของฉัน (${loggedInTeacher.class_level})`
                         }),
                         sameDeptOtherGroups.map(grp => {
                           const isCurrentTarget = selectedTeacher && normalizeTeacherName(selectedTeacher.name) === grp.normName;
@@ -13183,10 +13207,10 @@ function TeacherCheckinModal({
                             key: grp.normName,
                             type: "button",
                             onClick: () => handleQuickSwitchSubstituteGroup(grp),
-                            className: `px-2.5 py-1 rounded-lg text-xs font-semibold border cursor-pointer transition-all ${
+                            className: `px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer transition-all ${
                               isCurrentTarget
-                                ? 'bg-violet-600 text-white border-violet-700'
-                                : 'bg-white hover:bg-violet-50 text-slate-700 hover:text-violet-900 border-slate-200 hover:border-violet-300'
+                                ? 'bg-violet-600 text-white border-violet-700 shadow-xs'
+                                : 'bg-white hover:bg-violet-100 text-violet-950 border-violet-200 hover:border-violet-400 shadow-2xs'
                             }`,
                             children: `${roomLvls} • ${grp.name}`
                           }, grp.normName);
