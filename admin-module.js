@@ -3708,8 +3708,8 @@ function doPost(e) {
  * 8. กด "บันทึก" (Save)
  */
 function dailyAutoBackupTrigger() {
-  var SUPABASE_URL = "https://xgccjhcoanoyamyvwyqo.supabase.co";
-  var SUPABASE_KEY = "sb_publishable_1B1roP8Bm3kQyW_qfi3psA_lw_jM-ji";
+  var SUPABASE_URL = "https://fpbgujzhrzsasmqbxncj.supabase.co";
+  var SUPABASE_KEY = "sb_publishable_BWKoLQJjGIV3orQFgnE_bg_HvWJbDdl";
 
   var todayStr = Utilities.formatDate(new Date(), "GMT+7", "yyyy-MM-dd");
 
